@@ -2,8 +2,12 @@ import "./style.css";
 import favicon from "#app/shared/assets/favicons/favicon.svg";
 import type { LiveView } from "@elements/app";
 import { AdminLayout } from "#app/shared/templates/admin-layout";
-import { OrderRow, statusIntent } from "#app/shared/services/orders";
+import { OrderRow, statusVariant } from "#app/shared/services/orders";
 import { money } from "#app/shared/money";
+import { Badge } from "@elements/ui/badge";
+import { Card } from "@elements/ui/card";
+import { Tabs, TabsList, TabsTrigger } from "@elements/ui/tabs";
+import { DataTable, DataTableColumn } from "@elements/ui/data-table";
 
 interface Filter {
   status: string;
@@ -17,28 +21,35 @@ const TABS = [
   { key: "refunded", label: "Refunded" },
 ];
 
-function matches(o: OrderRow, f: Filter): boolean {
-  let q = f.query.trim().toLowerCase().replace(/^#/, "");
+const COLUMNS: DataTableColumn[] = [
+  { key: "number", header: "Order", rowHeader: true, cell: (o) => ({ text: `#${o.number}`, href: `/admin/orders/${o.id}` }), sortDescFirst: true },
+  { key: "createdAt", header: "Placed", type: "datetime", searchable: false, cell: (o) => ({ text: placed(o.createdAt as Date), muted: true }) },
+  { key: "name", header: "Customer", cell: (o) => ({ text: String(o.name), description: String(o.email) }) },
+  { key: "email", header: "Email" },
+  { id: "shipTo", header: "Ship to", value: (o) => `${o.city}, ${o.region}`, cell: (o) => ({ text: `${o.city}, ${o.region}`, muted: true }) },
+  { key: "status", header: "Status", type: "tag", searchable: false, options: ["paid", "shipped", "refunded", "cancelled", "pending"].map((v) => ({ value: v, tone: statusVariant(v as OrderRow["status"]) })) },
+  { key: "itemCount", header: "Items", type: "number", searchable: false },
+  { key: "totalCents", header: "Total", type: "number", align: "end", searchable: false, cell: (o) => money(Number(o.totalCents)) },
+];
 
-  return (f.status === "all" || o.status === f.status)
-    && (!q || String(o.number).includes(q) || o.name.toLowerCase().includes(q) || o.email.toLowerCase().includes(q));
-}
-
-function visible(orders: LiveView<OrderRow>, f: Filter): OrderRow[] {
-  return orders.filter((o) => matches(o, f)).sort((a, b) => b.number - a.number);
+function byStatus(orders: LiveView<OrderRow>, status: string): OrderRow[] {
+  return orders.filter((o) => status === "all" || o.status === status);
 }
 
 function count(orders: LiveView<OrderRow>, status: string): number {
   return status === "all" ? orders.length : orders.filter((o) => o.status === status).length;
 }
 
-function onTab(f: Filter, key: string) {
-  f.status = key;
+function onTab(key: string) {
   history.replaceState(null, "", key === "all" ? "/admin/orders" : `/admin/orders?status=${key}`);
 }
 
 function placed(d: Date): string {
   return d.toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+}
+
+function isNew(o: OrderRow): string {
+  return Date.now() - +o.createdAt < 60000 ? "info" : "";
 }
 
 <html lang="en" class="page-admin-orders" (
@@ -55,54 +66,36 @@ function placed(d: Date): string {
     <AdminLayout section="orders">
       <div class="admin-title row">
         <h1>Orders</h1>
-        <span class="pill is-success"><span class="pill-dot"></span>Live</span>
+        <Badge variant="success" dot>Live</Badge>
       </div>
 
-      <div class="admin-toolbar row">
-        <div class="tabs">
-          <div class="tab-list" role="tablist">
-            <button e:for={t of TABS}
-                    type="button"
-                    role="tab"
-                    aria-selected={filter.status === t.key}
-                    class={["tab", filter.status === t.key && "is-active"]}
-                    onclick={() => onTab(filter, t.key)}>
-              {t.label}<span class="tab-count">{count(orders, t.key)}</span>
-            </button>
-          </div>
-        </div>
-        <input type="search" placeholder="Search number, name or email" value={filter.query} aria-label="Search orders">
-      </div>
+      <Tabs value={filter.status} onValueChange={(key) => onTab(key)} class="orders-tabs">
+        <TabsList label="Order status">
+          <TabsTrigger e:for={t of TABS} value={t.key}>{t.label}<span class="tab-count">{count(orders, t.key)}</span></TabsTrigger>
+        </TabsList>
+      </Tabs>
 
-      <div class="card">
-        <table e:if={visible(orders, filter).length > 0} class="admin-table">
-          <thead>
-            <tr>
-              <th>Order</th>
-              <th>Placed</th>
-              <th>Customer</th>
-              <th>Ship to</th>
-              <th>Status</th>
-              <th class="num">Items</th>
-              <th class="num">Total</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr e:for={o of visible(orders, filter)} class={[Date.now() - +o.createdAt < 60000 && "is-new"]}>
-              <td><a href={`/admin/orders/${o.id}`}><strong>#{o.number}</strong></a></td>
-              <td class="muted">{placed(o.createdAt)}</td>
-              <td>{o.name}<br><span class="muted">{o.email}</span></td>
-              <td class="muted">{o.city}, {o.region}</td>
-              <td>
-                <span class={["pill", statusIntent(o.status)]}>{o.status}</span>
-              </td>
-              <td class="num">{o.itemCount}</td>
-              <td class="num">{money(o.totalCents)}</td>
-            </tr>
-          </tbody>
-        </table>
-        <p e:else class="admin-empty">No orders match.</p>
-      </div>
+      <Card class="orders-card">
+        <DataTable data={byStatus(orders, filter.status)}
+                   columns={COLUMNS}
+                   label="Orders"
+                   search={filter.query}
+                   searchPlaceholder="Search number, name or email"
+                   sorting={[{ id: "number", desc: true }]}
+                   pagination={false}
+                   filterable={false}
+                   exportable={false}
+                   hideable={false}
+                   hidden={["email"]}
+                   groupable={false}
+                   reorderable={false}
+                   pinnable={false}
+                   resizable={false}
+                   columnMenu={false}
+                   rowTone={(o) => isNew(o as OrderRow)}
+                   onRowAction={(o) => location.assign(`/admin/orders/${o.id}`)}
+                   emptyText="No orders match." />
+      </Card>
     </AdminLayout>
   </body>
 </html>
