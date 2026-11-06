@@ -5,11 +5,16 @@ import { Layout } from "#app/shared/templates/layout";
 import { Photo, Product, Variant, photoUrl } from "#app/shared/services/catalog";
 import { Cart, addToCart, loadCart } from "#app/shared/cart";
 import { price } from "#app/shared/money";
+import { Alert, AlertDescription } from "@elements/ui/alert";
+import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbSeparator } from "@elements/ui/breadcrumb";
+import { Button } from "@elements/ui/button";
+import { NumberInput } from "@elements/ui/number-input";
+import { ToggleGroup, ToggleGroupItem } from "@elements/ui/toggle-group";
 
 interface Selection {
   size: string;
   grind: string;
-  quantity: number;
+  quantity: number | null;
   photo: number;
   added: string;
 }
@@ -67,7 +72,7 @@ function onAdd(cart: Cart, variants: LiveView<Variant>, sel: Selection) {
     return;
   }
 
-  let quantity = Math.max(1, Math.min(Math.floor(sel.quantity) || 1, v.stock));
+  let quantity = Math.max(1, Math.min(Math.floor(sel.quantity ?? 1) || 1, v.stock));
   addToCart(cart, v.id, quantity);
   sel.added = `${quantity} added to your cart`;
   sel.quantity = 1;
@@ -91,11 +96,11 @@ function onAdd(cart: Cart, variants: LiveView<Variant>, sel: Selection) {
   </head>
   <body>
     <Layout {cart} {isAdmin} section={collection.slug}>
-      <nav class="product-crumbs row" aria-label="Breadcrumb">
-        <a href="/">Shop</a>
-        <span>/</span>
-        <a href={`/collections/${collection.slug}`}>{collection.name}</a>
-      </nav>
+      <Breadcrumb class="product-crumbs">
+        <BreadcrumbItem><BreadcrumbLink href="/">Shop</BreadcrumbLink></BreadcrumbItem>
+        <BreadcrumbSeparator />
+        <BreadcrumbItem><BreadcrumbLink href={`/collections/${collection.slug}`}>{collection.name}</BreadcrumbLink></BreadcrumbItem>
+      </Breadcrumb>
 
       <div class="product-layout">
         <div class="product-gallery">
@@ -129,39 +134,34 @@ function onAdd(cart: Cart, variants: LiveView<Variant>, sel: Selection) {
 
           <fieldset class="option-group">
             <legend>{grinds(variants).length > 0 ? "Size" : "Option"}</legend>
-            <div class="option-choices cluster">
-              <button e:for={s of sizes(variants)}
-                      type="button"
-                      class={[sel.size === s && "is-selected"]}
-                      onclick={() => onPick(sel, s, sel.grind)}>
+            <ToggleGroup type="single" variant="outline" size="lg" class="option-choices" value={sel.size}
+                         label={grinds(variants).length > 0 ? "Size" : "Option"}
+                         onValueChange={(v, d) => v ? onPick(sel, v, sel.grind) : d.cancel()}>
+              <ToggleGroupItem e:for={s of sizes(variants)} value={s}>
                 {s}<span e:if={grinds(variants).length > 0} class="text-sm">&nbsp;· {price(sizeFrom(variants, s))}</span>
-              </button>
-            </div>
+              </ToggleGroupItem>
+            </ToggleGroup>
           </fieldset>
 
           <fieldset e:if={grinds(variants).length > 0} class="option-group">
             <legend>Grind</legend>
-            <div class="option-choices cluster">
-              <button e:for={g of grinds(variants)}
-                      type="button"
-                      class={[sel.grind === g && "is-selected", stockFor(variants, sel.size, g) === 0 && "is-out"]}
-                      onclick={() => onPick(sel, sel.size, g)}>
-                {g}
-              </button>
-            </div>
+            <ToggleGroup type="single" variant="outline" size="lg" class="option-choices" value={sel.grind} label="Grind"
+                         onValueChange={(v, d) => v ? onPick(sel, sel.size, v) : d.cancel()}>
+              <ToggleGroupItem e:for={g of grinds(variants)} value={g} class={stockFor(variants, sel.size, g) === 0 ? "is-out" : ""}>{g}</ToggleGroupItem>
+            </ToggleGroup>
           </fieldset>
 
           <div class="stack is-sm">
             <form class="product-buy row" onsubmit={() => onAdd(cart, variants, sel)}>
-              <input type="number" min="1" max="99" value={sel.quantity} aria-label="Quantity">
-              <button type="submit" class="is-primary is-lg" disabled={(selected(variants, sel)?.stock ?? 0) === 0}>
+              <NumberInput value={sel.quantity} min={1} max={99} size="lg" buttons="none" class="product-qty" attrs={{ "aria-label": "Quantity" }} />
+              <Button type="submit" variant="primary" size="lg" class="product-add" disabled={(selected(variants, sel)?.stock ?? 0) === 0}>
                 {(selected(variants, sel)?.stock ?? 0) === 0 ? "Sold out" : "Add to cart"}
-              </button>
+              </Button>
             </form>
 
-            <p e:if={sel.added} class="callout is-success" role="status">
-              {sel.added}. <a href="/cart">View cart and check out →</a>
-            </p>
+            <Alert e:if={sel.added} variant="success" role="status">
+              <AlertDescription>{sel.added}. <a href="/cart">View cart and check out →</a></AlertDescription>
+            </Alert>
             <p e:else class={["product-stock", (selected(variants, sel)?.stock ?? 0) > 0 && (selected(variants, sel)?.stock ?? 0) <= 5 && "is-low"]}>
               {stockMessage(selected(variants, sel))}
             </p>
