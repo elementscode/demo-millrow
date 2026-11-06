@@ -13,10 +13,6 @@
   align-items: start;
 }
 
-.admin-order-grid .muted {
-  color: var(--ink-soft);
-}
-
 tr.is-total {
   font-weight: var(--weight-semibold);
 }
