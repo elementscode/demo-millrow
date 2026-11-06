@@ -4,6 +4,7 @@ import { Layout } from "#app/shared/templates/layout";
 import { ProductCard } from "#app/shared/templates/product-card";
 import { Collection, ProductCard as ProductCardData, cardPhotoUrl } from "#app/shared/services/catalog";
 import { Cart, loadCart } from "#app/shared/cart";
+import { Button } from "@elements/ui/button";
 
 <html lang="en" class="page-home" (
   collections: Collection[],
@@ -24,8 +25,8 @@ import { Cart, loadCart } from "#app/shared/cart";
           <h1>Coffee roasted twice a week in an old river mill.</h1>
           <p class="lede">We buy green coffee from farms we know, roast it in fifteen kilo batches, and ship it the day it comes out of the cooler.</p>
           <div class="cluster">
-            <a href="/collections/single-origin" class="button is-primary is-lg">Shop single origin</a>
-            <a href="/collections/blends" class="button is-ghost is-lg">House blends</a>
+            <Button href="/collections/single-origin" variant="primary" size="lg">Shop single origin</Button>
+            <Button href="/collections/blends" size="lg">House blends</Button>
           </div>
         </div>
 

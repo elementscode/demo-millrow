@@ -1,5 +1,6 @@
 import "./style.css";
 import { Cart, cartCount } from "#app/shared/cart";
+import { Badge } from "@elements/ui/badge";
 
 <Layout (cart: Cart, section: string = "", isAdmin: boolean = false)>
   <div class="app site">
@@ -29,7 +30,7 @@ import { Cart, cartCount } from "#app/shared/cart";
           <a href="/orders" class="is-wide-only">Find an order</a>
           <a href="/cart" class="site-cart row">
             Cart
-            <span class={["pill", cartCount(cart) > 0 && "is-accent"]}>{cartCount(cart)}</span>
+            <Badge variant={cartCount(cart) > 0 ? "accent" : "secondary"}>{cartCount(cart)}</Badge>
           </a>
         </div>
       </div>
