@@ -4,12 +4,22 @@ import { File, FieldErrors, LiveView, ValidationError } from "@elements/app";
 import { AdminLayout } from "#app/shared/templates/admin-layout";
 import { Photo, Product, Variant, photoUrl } from "#app/shared/services/catalog";
 import { money } from "#app/shared/money";
+import { Alert } from "@elements/ui/alert";
+import { Badge } from "@elements/ui/badge";
+import { Button } from "@elements/ui/button";
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@elements/ui/card";
+import { Checkbox } from "@elements/ui/checkbox";
+import { Field } from "@elements/ui/field";
+import { Input } from "@elements/ui/input";
+import { NativeSelect } from "@elements/ui/native-select";
+import { Table, TableHead, TableCell } from "@elements/ui/table";
+import { Textarea } from "@elements/ui/textarea";
+import { toast } from "@elements/ui/toast";
 import { ProductForm, deletePhoto, makePrimary, saveProduct, uploadPhotos } from "./services";
 
 interface Editor {
   form: ProductForm;
   errors: FieldErrors<ProductForm>;
-  saved: string;
   error: string;
 }
 
@@ -49,10 +59,8 @@ function onSave(editor: Editor, productId: string) {
   try {
     let saved = saveProduct(productId, editor.form);
     editor.form = toForm(saved);
-    editor.saved = "Saved.";
+    toast.success("Saved.");
   } catch (err: any) {
-    editor.saved = "";
-
     if (err instanceof ValidationError && err.errors && Object.keys(err.errors).length > 0) {
       editor.errors = err.errors;
     } else {
@@ -122,25 +130,25 @@ function stockClass(v: Variant): string {
   private edit: { on: boolean; draft: VariantDraft; error: string } = { on: false, draft: { size: "", grind: "", price: "", stock: 0 }, error: "" },
 )>
   <tr e:if={!edit.on}>
-    <td>{variant.size}</td>
-    <td>{variant.grind || "—"}</td>
-    <td class="num">{money(variant.priceCents)}</td>
-    <td class={["num stock-cell", stockClass(variant)]}>{variant.stock}</td>
-    <td class="actions">
-      <button type="button" class="is-sm is-ghost" onclick={() => startEdit(edit, variant)}>Edit</button>
-      <button type="button" class="is-sm is-ghost" onclick={() => variants.delete(variant)}>Delete</button>
-    </td>
+    <TableCell>{variant.size}</TableCell>
+    <TableCell>{variant.grind || "—"}</TableCell>
+    <TableCell align="end">{money(variant.priceCents)}</TableCell>
+    <TableCell align="end" class={["stock-cell", stockClass(variant)].join(" ")}>{variant.stock}</TableCell>
+    <TableCell align="end" class="actions">
+      <Button size="sm" variant="ghost" onclick={() => startEdit(edit, variant)}>Edit</Button>
+      <Button size="sm" variant="ghost" onclick={() => variants.delete(variant)}>Delete</Button>
+    </TableCell>
   </tr>
   <tr e:else>
-    <td><input value={edit.draft.size} aria-label="Size"></td>
-    <td><input value={edit.draft.grind} aria-label="Grind"></td>
-    <td class="num"><input class="is-price" value={edit.draft.price} inputmode="decimal" aria-label="Price"></td>
-    <td class="num"><input class="is-stock" type="number" min="0" value={edit.draft.stock} aria-label="Stock"></td>
-    <td class="actions">
+    <TableCell><Input size="sm" value={edit.draft.size} attrs={{ "aria-label": "Size" }} /></TableCell>
+    <TableCell><Input size="sm" value={edit.draft.grind} attrs={{ "aria-label": "Grind" }} /></TableCell>
+    <TableCell align="end"><Input size="sm" class="is-price" value={edit.draft.price} attrs={{ inputmode: "decimal", "aria-label": "Price" }} /></TableCell>
+    <TableCell align="end"><Input size="sm" class="is-stock" type="number" value={String(edit.draft.stock)} onValueChange={(v) => edit.draft.stock = Number(v)} attrs={{ min: 0, "aria-label": "Stock" }} /></TableCell>
+    <TableCell align="end" class="actions">
       <span e:if={edit.error} class="error text-xs">{edit.error} </span>
-      <button type="button" class="is-sm is-primary" onclick={() => saveEdit(edit, variants, variant)}>Save</button>
-      <button type="button" class="is-sm is-ghost" onclick={() => edit.on = false}>Cancel</button>
-    </td>
+      <Button size="sm" variant="primary" onclick={() => saveEdit(edit, variants, variant)}>Save</Button>
+      <Button size="sm" variant="ghost" onclick={() => edit.on = false}>Cancel</Button>
+    </TableCell>
   </tr>
 </VariantRow>
 
@@ -170,7 +178,7 @@ function saveEdit(edit: { on: boolean; draft: VariantDraft; error: string }, var
   collections: { id: string; name: string }[],
   photos: Photo[],
   variants: LiveView<Variant>,
-  private editor: Editor = { form: toForm(product), errors: {}, saved: "", error: "" },
+  private editor: Editor = { form: toForm(product), errors: {}, error: "" },
   private gallery: Gallery = { photos, files: [], error: "" },
   private draft: VariantDraft = { size: "", grind: "", price: "", stock: 0 },
   private variantState: { error: string } = { error: "" },
@@ -187,130 +195,118 @@ function saveEdit(edit: { on: boolean; draft: VariantDraft; error: string }, var
       <div class="admin-title row">
         <h1>{editor.form.name || "Untitled product"}</h1>
         <div class="cluster is-sm">
-          <span e:if={editor.form.published} class="pill is-success">Published</span>
-          <span e:else class="pill">Draft</span>
-          <a e:if={editor.form.published} class="button is-sm" href={`/products/${editor.form.slug}`} target="_blank">View in shop ↗</a>
+          <Badge e:if={editor.form.published} variant="success">Published</Badge>
+          <Badge e:else variant="secondary">Draft</Badge>
+          <Button e:if={editor.form.published} size="sm" href={`/products/${editor.form.slug}`} attrs={{ target: "_blank" }}>View in shop ↗</Button>
         </div>
       </div>
 
-      <section class="card">
-        <div class="card-head row" style="justify-content: space-between">
-          <h2>Variants and stock</h2>
-          <span class="pill is-success"><span class="pill-dot"></span>Live</span>
-        </div>
-        <table class="admin-table variant-table">
-          <thead>
-            <tr><th>Size or option</th><th>Grind</th><th class="num">Price</th><th class="num">Stock</th><th></th></tr>
-          </thead>
-          <tbody>
-            <VariantRow e:for={v of ordered(variants)} variant={v} {variants} />
-          </tbody>
-          <tbody>
-            <tr>
-              <td><input value={draft.size} placeholder="12 oz" aria-label="New size"></td>
-              <td><input value={draft.grind} placeholder="Whole bean" aria-label="New grind"></td>
-              <td class="num"><input class="is-price" value={draft.price} placeholder="22.00" inputmode="decimal" aria-label="New price"></td>
-              <td class="num"><input class="is-stock" type="number" min="0" value={draft.stock} aria-label="New stock"></td>
-              <td class="actions"><button type="button" class="is-sm" onclick={() => onAddVariant(variants, draft, variantState)}>Add variant</button></td>
-            </tr>
-          </tbody>
-        </table>
-        <div e:if={variantState.error} class="card-body"><p class="error">{variantState.error}</p></div>
-      </section>
+      <Card>
+        <CardHeader>
+          <CardTitle level={2}>Variants and stock</CardTitle>
+          <CardAction><Badge variant="success" dot>Live</Badge></CardAction>
+        </CardHeader>
+        <Table label="Variants and stock" class="variant-table">
+          <table>
+            <thead>
+              <tr><TableHead>Size or option</TableHead><TableHead>Grind</TableHead><TableHead align="end">Price</TableHead><TableHead align="end">Stock</TableHead><TableHead><span class="sr-only">Actions</span></TableHead></tr>
+            </thead>
+            <tbody>
+              <VariantRow e:for={v of ordered(variants)} variant={v} {variants} />
+            </tbody>
+            <tfoot>
+              <tr>
+                <TableCell><Input size="sm" value={draft.size} placeholder="12 oz" attrs={{ "aria-label": "New size" }} /></TableCell>
+                <TableCell><Input size="sm" value={draft.grind} placeholder="Whole bean" attrs={{ "aria-label": "New grind" }} /></TableCell>
+                <TableCell align="end"><Input size="sm" class="is-price" value={draft.price} placeholder="22.00" attrs={{ inputmode: "decimal", "aria-label": "New price" }} /></TableCell>
+                <TableCell align="end"><Input size="sm" class="is-stock" type="number" value={String(draft.stock)} onValueChange={(v) => draft.stock = Number(v)} attrs={{ min: 0, "aria-label": "New stock" }} /></TableCell>
+                <TableCell align="end" class="actions"><Button size="sm" onclick={() => onAddVariant(variants, draft, variantState)}>Add variant</Button></TableCell>
+              </tr>
+            </tfoot>
+          </table>
+        </Table>
+        <CardContent e:if={variantState.error}><p class="error">{variantState.error}</p></CardContent>
+      </Card>
 
       <div class="editor-grid">
-        <section class="card">
-          <div class="card-head"><h2>Details</h2></div>
-          <div class="card-body">
+        <Card title="Details" level={2}>
+          <CardContent>
             <form class="product-form stack" onsubmit={() => onSave(editor, product.id)}>
-              <p e:if={editor.error} class="callout is-danger" role="alert">{editor.error}</p>
+              <Alert e:if={editor.error} variant="danger" description={editor.error} />
 
-              <div class="field">
-                <label for="name">Name</label>
-                <input id="name" value={editor.form.name} class={[editor.errors.name && "is-error"]}>
-                <p e:if={editor.errors.name} class="error">{editor.errors.name?.[0]}</p>
-              </div>
+              <Field label="Name" error={editor.errors.name?.[0] ?? ""}>
+                <Input value={editor.form.name} />
+              </Field>
 
+              <Field label="URL" error={editor.errors.slug?.[0] ?? ""} description={`/products/${editor.form.slug}`}>
+                <Input value={editor.form.slug} attrs={{ spellcheck: "false" }} />
+              </Field>
 
-              <div class="field">
-                <label for="slug">URL</label>
-                <input id="slug" value={editor.form.slug} class={[editor.errors.slug && "is-error"]} spellcheck={false}>
-                <p e:if={editor.errors.slug} class="error">{editor.errors.slug?.[0]}</p>
-                <p e:else class="hint">/products/{editor.form.slug}</p>
-              </div>
+              <Field label="Collection">
+                <NativeSelect value={editor.form.collectionId} options={collections.map((c) => ({ value: c.id, label: c.name }))} block />
+              </Field>
 
-              <div class="field">
-                <label for="collection">Collection</label>
-                <select id="collection" value={editor.form.collectionId}>
-                  <option e:for={c of collections} value={c.id}>{c.name}</option>
-                </select>
-              </div>
+              <Field label="Tagline">
+                <Input value={editor.form.tagline} placeholder="Blueberry, jasmine, cocoa nib" />
+              </Field>
 
-              <div class="field">
-                <label for="tagline">Tagline</label>
-                <input id="tagline" value={editor.form.tagline} placeholder="Blueberry, jasmine, cocoa nib">
-              </div>
+              <Field label="Description">
+                <Textarea value={editor.form.description} rows={5} />
+              </Field>
 
-              <div class="field">
-                <label for="description">Description</label>
-                <textarea id="description" value={editor.form.description}></textarea>
-              </div>
+              <Field label="Tasting notes">
+                <Input value={editor.form.notes} placeholder="Blueberry · Jasmine · Cocoa nib" />
+              </Field>
 
-              <div class="field">
-                <label for="notes">Tasting notes</label>
-                <input id="notes" value={editor.form.notes} placeholder="Blueberry · Jasmine · Cocoa nib">
-              </div>
+              <Field label="Origin">
+                <Input value={editor.form.origin} />
+              </Field>
 
-              <div class="field">
-                <label for="origin">Origin</label>
-                <input id="origin" value={editor.form.origin}>
-              </div>
+              <Field label="Process">
+                <Input value={editor.form.process} placeholder="Washed" />
+              </Field>
 
-              <div class="field">
-                <label for="process">Process</label>
-                <input id="process" value={editor.form.process} placeholder="Washed">
-              </div>
-
-              <div class="field">
-                <label for="roast">Roast</label>
-                <input id="roast" value={editor.form.roast} placeholder="Light">
-              </div>
+              <Field label="Roast">
+                <Input value={editor.form.roast} placeholder="Light" />
+              </Field>
 
               <div class="toggles cluster">
-                <label><input type="checkbox" checked={editor.form.published}> Published in the shop</label>
-                <label><input type="checkbox" checked={editor.form.featured}> Featured on the home page</label>
+                <Field orientation="horizontal" label="Published in the shop">
+                  <Checkbox checked={editor.form.published} />
+                </Field>
+                <Field orientation="horizontal" label="Featured on the home page">
+                  <Checkbox checked={editor.form.featured} />
+                </Field>
               </div>
 
               <div class="save-row row">
-                <span class="text-sm">{editor.saved}</span>
-                <button type="submit" class="is-primary">Save details</button>
+                <Button type="submit" variant="primary">Save details</Button>
               </div>
             </form>
-          </div>
-        </section>
+          </CardContent>
+        </Card>
 
-        <section class="card">
-          <div class="card-head"><h2>Photos</h2></div>
-          <div class="card-body stack">
+        <Card title="Photos" level={2}>
+          <CardContent class="stack">
             <div e:if={gallery.photos.length > 0} class="photo-grid">
               <div e:for={[i, ph] of gallery.photos.entries()} class={["photo-tile", i === 0 && "is-primary"]}>
                 <img src={photoUrl(ph)} alt={ph.alt} width="120" height="120">
                 <div class="cluster">
-                  <span e:if={i === 0} class="pill is-accent">Primary</span>
-                  <button e:else type="button" class="is-sm is-ghost" onclick={() => onPrimary(gallery, ph)}>Make primary</button>
-                  <button type="button" class="is-sm is-ghost" onclick={() => onDeletePhoto(gallery, ph)}>Delete</button>
+                  <Badge e:if={i === 0} variant="accent">Primary</Badge>
+                  <Button e:else size="sm" variant="ghost" onclick={() => onPrimary(gallery, ph)}>Make primary</Button>
+                  <Button size="sm" variant="ghost" onclick={() => onDeletePhoto(gallery, ph)}>Delete</Button>
                 </div>
               </div>
             </div>
             <p e:else class="hint">No photos yet. The first photo is the one shoppers see on cards.</p>
 
             <form class="photo-upload stack is-sm" onsubmit={() => onUpload(gallery, product.id)}>
-              <input type="file" multiple accept="image/png,image/jpeg,image/webp" value={gallery.files}>
+              <Input type="file" multiple files={gallery.files} attrs={{ accept: "image/png,image/jpeg,image/webp" }} />
               <p e:if={gallery.error} class="error">{gallery.error}</p>
-              <button type="submit" class="is-sm" disabled={gallery.files.length === 0}>Upload photos</button>
+              <Button type="submit" size="sm" disabled={gallery.files.length === 0}>Upload photos</Button>
             </form>
-          </div>
-        </section>
+          </CardContent>
+        </Card>
       </div>
     </AdminLayout>
   </body>
