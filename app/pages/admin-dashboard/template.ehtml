@@ -3,8 +3,17 @@ import favicon from "#app/shared/assets/favicons/favicon.svg";
 import type { Listener, LiveView } from "@elements/app";
 import { AdminLayout } from "#app/shared/templates/admin-layout";
 import { Dashboard, DayRevenue, fetchDashboard } from "#app/shared/services/stats";
-import { OrderRow, statusIntent } from "#app/shared/services/orders";
+import { OrderRow, statusVariant } from "#app/shared/services/orders";
 import { money } from "#app/shared/money";
+import { Badge } from "@elements/ui/badge";
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@elements/ui/card";
+import { Table, TableHead, TableCell } from "@elements/ui/table";
+import { BarChart } from "@elements/ui/chart-bar";
+import type { ChartConfig } from "@elements/ui/chart";
+
+const CHART: ChartConfig = {
+  revenue: { label: "Revenue", color: "var(--accent)" },
+};
 
 function onActivity(stats: { value: Dashboard }) {
   stats.value = fetchDashboard();
@@ -28,8 +37,22 @@ function axisMax(days: DayRevenue[]): number {
   return 10 * step;
 }
 
-function barHeight(d: DayRevenue, days: DayRevenue[]): string {
-  return `${(d.revenueCents / axisMax(days)) * 100}%`;
+type ChartRow = {
+  date: string;
+  day: string;
+  long: string;
+  revenue: number;
+  orders: number;
+};
+
+function chartRows(days: DayRevenue[]): ChartRow[] {
+  return days.map((d) => ({
+    date: d.day.toISOString(),
+    day: dayLabel(d.day),
+    long: dayLong(d.day),
+    revenue: d.revenueCents,
+    orders: d.orders,
+  }));
 }
 
 function dayLabel(d: Date): string {
@@ -83,71 +106,61 @@ function ago(d: Date): string {
     <AdminLayout section="dashboard">
       <div class="admin-title row">
         <h1>Sales</h1>
-        <span class="live-dot row"><span class="pill is-success"><span class="pill-dot"></span>Live</span> Updates as orders come in</span>
+        <span class="live-dot row"><Badge variant="success" dot>Live</Badge> Updates as orders come in</span>
       </div>
 
       <div class="stat-tiles">
-        <div class="card stat-tile">
-          <div class="card-body">
+        <Card class="stat-tile">
+          <CardContent>
             <span class="stat-label">Today</span>
             <span class="stat-value">{money(stats.value.today.revenueCents)}</span>
             <span class="stat-sub">{stats.value.today.orders} {stats.value.today.orders === 1 ? "order" : "orders"}</span>
-          </div>
-        </div>
-        <div class="card stat-tile">
-          <div class="card-body">
+          </CardContent>
+        </Card>
+        <Card class="stat-tile">
+          <CardContent>
             <span class="stat-label">This week</span>
             <span class="stat-value">{money(stats.value.week.revenueCents)}</span>
             <span class="stat-sub">{stats.value.week.orders} {stats.value.week.orders === 1 ? "order" : "orders"}</span>
-          </div>
-        </div>
-        <div class="card stat-tile">
-          <div class="card-body">
+          </CardContent>
+        </Card>
+        <Card class="stat-tile">
+          <CardContent>
             <span class="stat-label">This month</span>
             <span class="stat-value">{money(stats.value.month.revenueCents)}</span>
             <span class="stat-sub">{stats.value.month.orders} {stats.value.month.orders === 1 ? "order" : "orders"}</span>
-          </div>
-        </div>
-        <a class="card stat-tile is-action" href="/admin/orders?status=paid">
-          <div class="card-body">
+          </CardContent>
+        </Card>
+        <Card class="stat-tile is-action">
+          <a class="stat-link" href="/admin/orders?status=paid"><CardContent>
             <span class="stat-label">Ready to ship</span>
             <span class="stat-value">{stats.value.toShip}</span>
             <span class="stat-sub">Paid, not yet shipped →</span>
-          </div>
-        </a>
+          </CardContent></a>
+        </Card>
       </div>
 
       <div class="dash-grid">
-        <section class="card">
-          <div class="card-head"><h2>Revenue, last 14 days</h2></div>
-          <div class="card-body">
-            <div class="chart">
-              <div class="chart-axis" aria-hidden="true">
-                <span style="bottom: 100%">{whole(axisMax(stats.value.days))}</span>
-                <span style="bottom: 50%">{whole(axisMax(stats.value.days) / 2)}</span>
-                <span style="bottom: 0%">$0</span>
-              </div>
-              <div class="chart-plot">
-                <div class="chart-grid" style="bottom: 100%"></div>
-                <div class="chart-grid" style="bottom: 50%"></div>
-                <button e:for={d of stats.value.days}
-                        type="button"
-                        class="chart-col"
-                        aria-label={`${dayLong(d.day)}: ${money(d.revenueCents)} from ${d.orders} orders`}>
-                  <span class="chart-bar" style={`height: ${barHeight(d, stats.value.days)}`}></span>
-                  <span class="chart-tip"><strong>{dayLong(d.day)}</strong><br>{money(d.revenueCents)} · {d.orders} {d.orders === 1 ? "order" : "orders"}</span>
-                </button>
-              </div>
-            </div>
-            <div class="chart-days" aria-hidden="true">
-              <span e:for={d of stats.value.days}>{dayLabel(d.day)}</span>
-            </div>
-          </div>
-        </section>
+        <Card title="Revenue, last 14 days" level={2}>
+          <CardContent>
+            <BarChart data={chartRows(stats.value.days)}
+                      config={CHART}
+                      x="date"
+                      class="dash-chart"
+                      label="Revenue, last 14 days"
+                      maxBarSize={24}
+                      categoryAxis={{ tickFormatter: (_v: unknown, i: number) => stats.value.days[i] ? dayLabel(stats.value.days[i].day) : "", interval: 0 }}
+                      valueAxis={{ tickFormatter: (v: unknown) => whole(Number(v)), domain: [0, axisMax(stats.value.days)], tickCount: 3 }}
+                      tooltip={{
+                        labelFormatter: (_label: unknown, row: any) => row.long,
+                        formatter: (v: unknown) => money(Number(v)),
+                        footer: (row: any) => `${row.orders} ${row.orders === 1 ? "order" : "orders"}`,
+                      }} />
+          </CardContent>
+        </Card>
 
-        <section class="card">
-          <div class="card-head"><h2>Top products this month</h2></div>
-          <div class="card-body">
+        <Card title="Top products this month" level={2}>
+          <CardContent>
             <ol e:if={stats.value.top.length > 0} class="top-list stack">
               <li e:for={t of stats.value.top} class="top-row">
                 <a e:if={t.slug} href={`/products/${t.slug}`} target="_blank">{t.name}</a>
@@ -158,30 +171,38 @@ function ago(d: Date): string {
               </li>
             </ol>
             <p e:else class="stat-sub">No sales yet this month.</p>
-          </div>
-        </section>
+          </CardContent>
+        </Card>
       </div>
 
-      <section class="card">
-        <div class="card-head row">
-          <h2>Latest orders</h2>
-          <a href="/admin/orders" class="text-sm">All orders →</a>
-        </div>
-        <table class="recent">
-          <thead>
-            <tr><th>Order</th><th>Customer</th><th>Status</th><th>Placed</th><th class="num">Total</th></tr>
-          </thead>
-          <tbody>
-            <tr e:for={o of recent(orders)} class={[Date.now() - +o.createdAt < 60000 && "is-new"]}>
-              <td><a href={`/admin/orders/${o.id}`}>#{o.number}</a></td>
-              <td>{o.name}</td>
-              <td><span class={["pill", statusIntent(o.status)]}>{o.status}</span></td>
-              <td>{ago(o.createdAt)}</td>
-              <td class="num">{money(o.totalCents)}</td>
-            </tr>
-          </tbody>
-        </table>
-      </section>
+      <Card>
+        <CardHeader>
+          <CardTitle level={2}>Latest orders</CardTitle>
+          <CardAction><a href="/admin/orders" class="text-sm">All orders →</a></CardAction>
+        </CardHeader>
+        <Table label="Latest orders">
+          <table>
+            <thead>
+              <tr>
+                <TableHead>Order</TableHead>
+                <TableHead>Customer</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>Placed</TableHead>
+                <TableHead align="end">Total</TableHead>
+              </tr>
+            </thead>
+            <tbody>
+              <tr e:for={o of recent(orders)} e:key={(o) => o.id} class={[Date.now() - +o.createdAt < 60000 && "is-new"]}>
+                <TableCell><a href={`/admin/orders/${o.id}`}>#{o.number}</a></TableCell>
+                <TableCell>{o.name}</TableCell>
+                <TableCell><Badge variant={statusVariant(o.status)}>{o.status}</Badge></TableCell>
+                <TableCell class="nowrap">{ago(o.createdAt)}</TableCell>
+                <TableCell align="end">{money(o.totalCents)}</TableCell>
+              </tr>
+            </tbody>
+          </table>
+        </Table>
+      </Card>
     </AdminLayout>
   </body>
 </html>

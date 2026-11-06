@@ -2,7 +2,10 @@ import "./style.css";
 import favicon from "#app/shared/assets/favicons/favicon.svg";
 import { Layout } from "#app/shared/templates/layout";
 import { Cart, clearCart, loadCart } from "#app/shared/cart";
-import { OrderDetail, OrderStatus, carrierUrl, statusIntent, statusLabel } from "#app/shared/services/orders";
+import { OrderDetail, OrderStatus, carrierUrl, statusLabel, statusVariant } from "#app/shared/services/orders";
+import { Alert, AlertTitle, AlertDescription } from "@elements/ui/alert";
+import { Badge } from "@elements/ui/badge";
+import { Card, CardContent } from "@elements/ui/card";
 import { photoUrl } from "#app/shared/services/catalog";
 import { money } from "#app/shared/money";
 
@@ -45,21 +48,20 @@ function formatDate(d: Date | null): string {
   <body>
     <Layout {cart} {isAdmin}>
       <div class="order-page stack is-xl">
-        <div e:if={placed && detail.order.status !== "pending"} class="callout is-success">
-          <p class="callout-title">Thank you, {detail.order.name.split(" ")[0]}.</p>
-          <p>Your order is paid. A receipt is on its way to {detail.order.email}.</p>
-        </div>
+        <Alert e:if={placed && detail.order.status !== "pending"} variant="success" role="status">
+          <AlertTitle>Thank you, {detail.order.name.split(" ")[0]}.</AlertTitle>
+          <AlertDescription>Your order is paid. A receipt is on its way to {detail.order.email}.</AlertDescription>
+        </Alert>
 
-        <div e:if={detail.order.status === "pending"} class="callout is-info">
-          <p>We are waiting for Stripe to confirm your payment. This page updates once it does; reload in a minute.</p>
-        </div>
+        <Alert e:if={detail.order.status === "pending"} variant="info" role="status"
+               description="We are waiting for Stripe to confirm your payment. This page updates once it does; reload in a minute." />
 
         <div class="order-head row">
           <div class="stack is-xs">
             <p class="eyebrow">Placed {formatDate(detail.order.createdAt)}</p>
             <h1 class="page-title">Order #{detail.order.number}</h1>
           </div>
-          <span class={["pill", statusIntent(detail.order.status)]}><span class="pill-dot"></span>{statusLabel(detail.order.status)}</span>
+          <Badge variant={statusVariant(detail.order.status)} dot>{statusLabel(detail.order.status)}</Badge>
         </div>
 
         <div e:if={detail.order.status !== "refunded" && detail.order.status !== "cancelled"} class="order-steps">
@@ -68,10 +70,10 @@ function formatDate(d: Date | null): string {
           <div class={["order-step", reached(detail.order.status, "shipped") && "is-done"]}>Shipped</div>
         </div>
 
-        <div e:if={detail.order.trackingNumber} class="callout">
-          <p class="callout-title">Shipped {formatDate(detail.order.shippedAt)} with {detail.order.carrier}</p>
-          <p>Tracking <a href={carrierUrl(detail.order.carrier, detail.order.trackingNumber)} target="_blank" rel="noopener">{detail.order.trackingNumber}</a></p>
-        </div>
+        <Alert e:if={detail.order.trackingNumber} role="none">
+          <AlertTitle>Shipped {formatDate(detail.order.shippedAt)} with {detail.order.carrier}</AlertTitle>
+          <AlertDescription>Tracking <a href={carrierUrl(detail.order.carrier, detail.order.trackingNumber)} target="_blank" rel="noopener">{detail.order.trackingNumber}</a></AlertDescription>
+        </Alert>
 
         <div class="order-summary stack is-lg">
           <ul class="order-items stack">
@@ -95,24 +97,22 @@ function formatDate(d: Date | null): string {
         </div>
 
         <div class="order-grid">
-          <div class="card">
-            <div class="card-head"><h2>Shipping to</h2></div>
-            <div class="card-body">
+          <Card title="Shipping to" level={2}>
+            <CardContent>
               <address>
                 {detail.order.name}<br>
                 {detail.order.address1}<br>
                 <span e:if={detail.order.address2}>{detail.order.address2}<br></span>
                 {detail.order.city}, {detail.order.region} {detail.order.postalCode}
               </address>
-            </div>
-          </div>
-          <div class="card">
-            <div class="card-head"><h2>Contact</h2></div>
-            <div class="card-body stack is-sm">
+            </CardContent>
+          </Card>
+          <Card title="Contact" level={2}>
+            <CardContent class="stack is-sm">
               <span>{detail.order.email}</span>
               <span class="text-sm">Bookmark this page, or find it again with your email and order number.</span>
-            </div>
-          </div>
+            </CardContent>
+          </Card>
         </div>
       </div>
     </Layout>

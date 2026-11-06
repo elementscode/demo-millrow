@@ -1,4 +1,5 @@
 import { LiveTable, sql, tx } from "@elements/app";
+import type { BadgeVariant } from "@elements/ui/badge";
 
 export type OrderStatus = "pending" | "paid" | "shipped" | "refunded" | "cancelled";
 
@@ -109,22 +110,23 @@ export function statusLabel(status: OrderStatus): string {
   }
 }
 
-export function statusIntent(status: OrderStatus): string {
+/** The badge variant for an order status. */
+export function statusVariant(status: OrderStatus): BadgeVariant {
   switch (status) {
     case "paid":
-      return "is-info";
+      return "info";
 
     case "shipped":
-      return "is-success";
+      return "success";
 
     case "refunded":
-      return "is-warning";
+      return "warning";
 
     case "cancelled":
-      return "is-danger";
+      return "danger";
 
     default:
-      return "";
+      return "secondary";
   }
 }
 

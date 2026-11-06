@@ -29,7 +29,8 @@
   color: var(--ink-soft);
 }
 
-.stat-tile.is-action {
+.stat-link {
+  display: block;
   color: inherit;
   text-decoration: none;
 }
@@ -45,102 +46,9 @@
   align-items: start;
 }
 
-.chart {
-  position: relative;
-  display: grid;
-  grid-template-columns: 3.5rem 1fr;
-  height: 14rem;
-}
-
-.chart-axis {
-  position: relative;
-  font-size: var(--text-xs);
-  color: var(--ink-dim);
-  font-variant-numeric: tabular-nums;
-}
-
-.chart-axis span {
-  position: absolute;
-  right: var(--space-2);
-  transform: translateY(50%);
-}
-
-.chart-plot {
-  position: relative;
-  display: flex;
-  align-items: flex-end;
-  gap: 2px;
-  border-bottom: 1px solid var(--rule);
-}
-
-.chart-grid {
-  position: absolute;
-  left: 0;
-  right: 0;
-  border-top: 1px solid var(--rule-soft);
-  pointer-events: none;
-}
-
-.chart-col {
-  position: relative;
-  flex: 1;
-  height: 100%;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  padding: 0;
-  border: 0;
-  background: none;
-  cursor: default;
-}
-
-.chart-col:hover,
-.chart-col:focus-visible {
-  background: var(--bg-soft);
-}
-
-.chart-bar {
-  width: min(100%, 24px);
-  min-height: 0;
-  border-radius: 4px 4px 0 0;
-  background: var(--accent);
-}
-
-.chart-tip {
-  position: absolute;
-  bottom: calc(100% + var(--space-2));
-  left: 50%;
-  z-index: 2;
-  transform: translateX(-50%);
-  display: none;
-  padding: var(--space-1-5) var(--space-2-5);
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-md);
-  background: var(--bg-elevated);
-  box-shadow: var(--shadow-md);
-  color: var(--ink);
-  font-size: var(--text-xs);
-  white-space: nowrap;
-  text-align: left;
-}
-
-.chart-col:hover .chart-tip,
-.chart-col:focus-visible .chart-tip {
-  display: block;
-}
-
-.chart-days {
-  display: flex;
-  gap: 2px;
-  margin-left: 3.5rem;
-  padding-top: var(--space-2);
-  font-size: var(--text-xs);
-  color: var(--ink-dim);
-}
-
-.chart-days span {
-  flex: 1;
-  text-align: center;
+.dash-chart {
+  aspect-ratio: auto;
+  height: 16rem;
 }
 
 .top-list {
@@ -177,21 +85,11 @@
   font-size: var(--text-xs);
 }
 
-.recent {
-  width: 100%;
+.nowrap {
+  white-space: nowrap;
 }
 
-.recent td,
-.recent th {
-  font-size: var(--text-sm);
-}
-
-.recent .num {
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-
-.recent tr.is-new {
+tr.is-new {
   animation: dash-flash 2.4s ease-out;
 }
 
@@ -209,10 +107,6 @@
   gap: var(--space-2);
   font-size: var(--text-sm);
   color: var(--ink-soft);
-}
-
-.card-head.row {
-  justify-content: space-between;
 }
 
 @media (max-width: 64rem) {
