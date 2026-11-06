@@ -24,8 +24,3 @@
     grid-template-columns: 1fr;
   }
 }
-
-.collection-tabs {
-  max-width: 100%;
-  overflow-x: auto;
-}

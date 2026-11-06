@@ -134,7 +134,7 @@ function stockClass(v: Variant): string {
     <TableCell>{variant.grind || "—"}</TableCell>
     <TableCell align="end">{money(variant.priceCents)}</TableCell>
     <TableCell align="end" class={["stock-cell", stockClass(variant)].join(" ")}>{variant.stock}</TableCell>
-    <TableCell align="end" class="actions">
+    <TableCell align="end">
       <Button size="sm" variant="ghost" onclick={() => startEdit(edit, variant)}>Edit</Button>
       <Button size="sm" variant="ghost" onclick={() => variants.delete(variant)}>Delete</Button>
     </TableCell>
@@ -144,7 +144,7 @@ function stockClass(v: Variant): string {
     <TableCell><Input size="sm" value={edit.draft.grind} attrs={{ "aria-label": "Grind" }} /></TableCell>
     <TableCell align="end"><Input size="sm" class="is-price" value={edit.draft.price} attrs={{ inputmode: "decimal", "aria-label": "Price" }} /></TableCell>
     <TableCell align="end"><Input size="sm" class="is-stock" type="number" value={String(edit.draft.stock)} onValueChange={(v) => edit.draft.stock = Number(v)} attrs={{ min: 0, "aria-label": "Stock" }} /></TableCell>
-    <TableCell align="end" class="actions">
+    <TableCell align="end">
       <span e:if={edit.error} class="error text-xs">{edit.error} </span>
       <Button size="sm" variant="primary" onclick={() => saveEdit(edit, variants, variant)}>Save</Button>
       <Button size="sm" variant="ghost" onclick={() => edit.on = false}>Cancel</Button>
@@ -220,7 +220,7 @@ function saveEdit(edit: { on: boolean; draft: VariantDraft; error: string }, var
                 <TableCell><Input size="sm" value={draft.grind} placeholder="Whole bean" attrs={{ "aria-label": "New grind" }} /></TableCell>
                 <TableCell align="end"><Input size="sm" class="is-price" value={draft.price} placeholder="22.00" attrs={{ inputmode: "decimal", "aria-label": "New price" }} /></TableCell>
                 <TableCell align="end"><Input size="sm" class="is-stock" type="number" value={String(draft.stock)} onValueChange={(v) => draft.stock = Number(v)} attrs={{ min: 0, "aria-label": "New stock" }} /></TableCell>
-                <TableCell align="end" class="actions"><Button size="sm" onclick={() => onAddVariant(variants, draft, variantState)}>Add variant</Button></TableCell>
+                <TableCell align="end"><Button size="sm" onclick={() => onAddVariant(variants, draft, variantState)}>Add variant</Button></TableCell>
               </tr>
             </tfoot>
           </table>

@@ -28,7 +28,7 @@ import { Tabs, TabsList, TabsTrigger } from "@elements/ui/tabs";
           <p class="lede">{collection.description}</p>
         </div>
 
-        <Tabs value={collection.slug} class="collection-tabs">
+        <Tabs value={collection.slug}>
           <TabsList label="Collections">
             <TabsTrigger e:for={c of collections} value={c.slug} href={`/collections/${c.slug}`}>{c.name}</TabsTrigger>
           </TabsList>

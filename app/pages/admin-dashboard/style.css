@@ -47,7 +47,6 @@
 }
 
 .dash-chart {
-  aspect-ratio: auto;
   height: 16rem;
 }
 
@@ -83,10 +82,6 @@
   grid-column: 1 / -1;
   color: var(--ink-soft);
   font-size: var(--text-xs);
-}
-
-.nowrap {
-  white-space: nowrap;
 }
 
 tr.is-new {

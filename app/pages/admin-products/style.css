@@ -15,10 +15,6 @@
   gap: var(--space-3);
 }
 
-.product-cell strong {
-  white-space: nowrap;
-}
-
 .stock-low {
   color: var(--warning-ink);
   font-weight: var(--weight-medium);

@@ -1,11 +1,6 @@
 @import "#app/shared/styles/page.css";
 @import "#app/shared/styles/admin.css";
 
-.orders-tabs {
-  max-width: 100%;
-  overflow-x: auto;
-}
-
 .orders-card {
   padding: var(--space-4);
 }

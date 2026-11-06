@@ -196,7 +196,7 @@ function ago(d: Date): string {
                 <TableCell><a href={`/admin/orders/${o.id}`}>#{o.number}</a></TableCell>
                 <TableCell>{o.name}</TableCell>
                 <TableCell><Badge variant={statusVariant(o.status)}>{o.status}</Badge></TableCell>
-                <TableCell class="nowrap">{ago(o.createdAt)}</TableCell>
+                <TableCell>{ago(o.createdAt)}</TableCell>
                 <TableCell align="end">{money(o.totalCents)}</TableCell>
               </tr>
             </tbody>

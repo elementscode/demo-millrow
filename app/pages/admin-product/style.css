@@ -63,10 +63,6 @@
   width: 6rem;
 }
 
-.variant-table .actions {
-  white-space: nowrap;
-}
-
 .stock-cell.is-out {
   color: var(--danger-ink);
   font-weight: var(--weight-medium);

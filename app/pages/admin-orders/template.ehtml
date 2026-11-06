@@ -69,7 +69,7 @@ function isNew(o: OrderRow): string {
         <Badge variant="success" dot>Live</Badge>
       </div>
 
-      <Tabs value={filter.status} onValueChange={(key) => onTab(key)} class="orders-tabs">
+      <Tabs value={filter.status} onValueChange={(key) => onTab(key)}>
         <TabsList label="Order status">
           <TabsTrigger e:for={t of TABS} value={t.key}>{t.label}<span class="tab-count">{count(orders, t.key)}</span></TabsTrigger>
         </TabsList>
