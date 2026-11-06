@@ -19,17 +19,13 @@
   max-width: 40rem;
 }
 
-.collection-empty {
-  padding: var(--space-16) 0;
-  color: var(--ink-soft);
-}
-
 @media (max-width: 48rem) {
   .collection-head {
     grid-template-columns: 1fr;
   }
 }
 
-.collection-head .tab {
-  text-decoration: none;
+.collection-tabs {
+  max-width: 100%;
+  overflow-x: auto;
 }

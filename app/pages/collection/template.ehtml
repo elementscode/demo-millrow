@@ -4,6 +4,8 @@ import { Layout } from "#app/shared/templates/layout";
 import { ProductCard } from "#app/shared/templates/product-card";
 import { Collection, ProductCard as ProductCardData } from "#app/shared/services/catalog";
 import { Cart, loadCart } from "#app/shared/cart";
+import { Empty } from "@elements/ui/empty";
+import { Tabs, TabsList, TabsTrigger } from "@elements/ui/tabs";
 
 <html lang="en" class="page-collection" (
   collection: Collection,
@@ -26,17 +28,17 @@ import { Cart, loadCart } from "#app/shared/cart";
           <p class="lede">{collection.description}</p>
         </div>
 
-        <nav class="tabs" aria-label="Collections">
-          <div class="tab-list">
-            <a e:for={c of collections} href={`/collections/${c.slug}`} class={["tab", c.id === collection.id && "is-active"]}>{c.name}</a>
-          </div>
-        </nav>
+        <Tabs value={collection.slug} class="collection-tabs">
+          <TabsList label="Collections">
+            <TabsTrigger e:for={c of collections} value={c.slug} href={`/collections/${c.slug}`}>{c.name}</TabsTrigger>
+          </TabsList>
+        </Tabs>
       </header>
 
       <div e:if={products.length > 0} class="product-grid">
         <ProductCard e:for={p of products} product={p} />
       </div>
-      <p e:else class="collection-empty">Nothing in this collection right now. New lots arrive every few weeks.</p>
+      <Empty e:else title="Nothing in this collection right now" description="New lots arrive every few weeks." />
     </Layout>
   </body>
 </html>
