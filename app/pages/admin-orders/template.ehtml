@@ -80,7 +80,7 @@ function isNew(o: OrderRow): string {
                    columns={COLUMNS}
                    label="Orders"
                    search={filter.query}
-                   searchPlaceholder="Search number, name or email"
+                   searchPlaceholder="Number, name or email"
                    sorting={[{ id: "number", desc: true }]}
                    pagination={false}
                    filterable={false}
