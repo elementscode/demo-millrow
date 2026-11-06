@@ -100,7 +100,7 @@ function when(d: Date | null): string {
               <table>
                 <tbody>
                   <tr e:for={item of state.detail.items}>
-                    <TableCell>{item.productName}<br><span class="muted">{item.variantLabel}</span></TableCell>
+                    <TableCell wrap>{item.productName}<br><span class="muted">{item.variantLabel}</span></TableCell>
                     <TableCell align="end" class="muted">{money(item.unitCents)} × {item.quantity}</TableCell>
                     <TableCell align="end">{money(item.unitCents * item.quantity)}</TableCell>
                   </tr>
@@ -136,7 +136,7 @@ function when(d: Date | null): string {
                 <Field label="Tracking number" error={state.errors.trackingNumber?.[0] ?? ""}>
                   <Input value={state.ship.trackingNumber} attrs={{ autocomplete: "off", spellcheck: "false" }} />
                 </Field>
-                <Button type="submit" variant="primary" loading={state.busy}>Mark shipped and email the customer</Button>
+                <Button type="submit" variant="primary" loading={state.busy}>Ship and email the customer</Button>
               </form>
             </CardContent>
           </Card>
