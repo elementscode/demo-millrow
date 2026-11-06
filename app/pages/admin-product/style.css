@@ -54,6 +54,10 @@
   align-items: flex-start;
 }
 
+.variant-table .input {
+  min-width: 7rem;
+}
+
 .variant-table .is-price,
 .variant-table .is-stock {
   width: 6rem;
