@@ -4,6 +4,8 @@
 
 > Millrow is a full-stack app built with Claude Code on Elements.
 
+Millrow uses the `commerce` theme from @elements/ui.
+
 Coffee by collection with size and grind variants, guest checkout by card, order and shipping emails with tracking, and live stock and sales for the owner.
 
 [Run this app on your machine](https://elements.dev/demos/01a0f39d-0703-7846-ac3c-a5b583a5727c). Use this demo as inspiration, or as the starting point for your own app. Your agent creates a new app with this one as the scaffold, and you prompt it to add whatever features you want.
