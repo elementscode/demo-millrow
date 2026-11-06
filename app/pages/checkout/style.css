@@ -8,16 +8,13 @@
   align-items: start;
 }
 
-.checkout-form fieldset {
+.checkout-form .field-set {
   display: grid;
   grid-template-columns: repeat(6, 1fr);
   gap: var(--space-4);
-  border: 0;
-  padding: 0;
-  margin: 0;
 }
 
-.checkout-form legend {
+.checkout-form .field-legend {
   grid-column: 1 / -1;
   margin-bottom: var(--space-3);
   font-family: var(--font-display);
@@ -27,10 +24,6 @@
 
 .checkout-form .field {
   grid-column: span 6;
-}
-
-.checkout-form .field.is-half {
-  grid-column: span 3;
 }
 
 .checkout-form .field.is-third {
@@ -68,7 +61,6 @@
     order: -1;
   }
 
-  .checkout-form .field.is-half,
   .checkout-form .field.is-third {
     grid-column: span 6;
   }

@@ -7,6 +7,9 @@ import { OrderDetail } from "#app/shared/services/orders";
 import { photoUrl } from "#app/shared/services/catalog";
 import { money } from "#app/shared/money";
 import { payTestOrder } from "./services";
+import { Alert } from "@elements/ui/alert";
+import { Badge } from "@elements/ui/badge";
+import { Button } from "@elements/ui/button";
 
 interface PayState {
   busy: boolean;
@@ -45,7 +48,7 @@ function onPay(orderId: string, state: PayState) {
             <p class="eyebrow">Order #{detail.order.number} · {detail.order.email}</p>
             <h1 class="page-title">Pay Millrow Coffee</h1>
           </div>
-          <span class="pill is-warning"><span class="pill-dot"></span>Test mode</span>
+          <Badge variant="warning" dot>Test mode</Badge>
         </div>
 
         <div class="order-summary stack is-lg">
@@ -74,10 +77,10 @@ function onPay(orderId: string, state: PayState) {
         </div>
 
         <div class="stack is-sm">
-          <p e:if={state.error} class="callout is-danger" role="alert">{state.error}</p>
-          <button type="button" class="is-primary is-lg is-block" disabled={state.busy} onclick={() => onPay(detail.order.id, state)}>
-            {state.busy ? "Paying…" : `Pay ${money(detail.order.totalCents)}`}
-          </button>
+          <Alert e:if={state.error} variant="danger" description={state.error} />
+          <Button variant="primary" size="lg" block loading={state.busy} onclick={() => onPay(detail.order.id, state)}>
+            Pay {money(detail.order.totalCents)}
+          </Button>
           <a href={`/checkout/cancel?order=${detail.order.id}`} class="test-checkout-cancel">Cancel and return to cart</a>
         </div>
 

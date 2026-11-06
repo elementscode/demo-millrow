@@ -7,6 +7,10 @@ import { PricedCart, priceCart } from "#app/shared/services/cart";
 import { photoUrl } from "#app/shared/services/catalog";
 import { CheckoutForm, placeOrder } from "#app/shared/checkout";
 import { money } from "#app/shared/money";
+import { Alert } from "@elements/ui/alert";
+import { Button } from "@elements/ui/button";
+import { Field, FieldLabel, FieldLegend, FieldSet } from "@elements/ui/field";
+import { Input } from "@elements/ui/input";
 
 /** @rpc */
 export async function checkout(form: CheckoutForm): Promise<string> {
@@ -74,60 +78,48 @@ function fieldError(state: CheckoutState, key: keyof CheckoutForm): string {
 
         <div e:if={state.loaded && state.priced.lines.length === 0} class="stack">
           <p class="lede">Your cart is empty.</p>
-          <p><a href="/" class="button is-primary">Back to the shop</a></p>
+          <p><Button href="/" variant="primary">Back to the shop</Button></p>
         </div>
 
         <div e:else class="checkout-layout">
           <form class="checkout-form stack is-xl" onsubmit={() => onSubmit(cart, form, state)} novalidate>
-            <p e:if={state.error} class="callout is-danger" role="alert">{state.error}</p>
+            <Alert e:if={state.error} variant="danger" description={state.error} />
 
-            <fieldset>
-              <legend>Contact</legend>
-              <div class="field">
-                <label for="email">Email</label>
-                <input id="email" name="email" type="email" autocomplete="email" autocapitalize="none" spellcheck={false}
-                       value={form.email} class={[fieldError(state, "email") && "is-error"]} placeholder="you@example.com">
-                <p class="hint" e:if={!fieldError(state, "email")}>For your receipt and tracking. No account needed.</p>
-                <p class="error" e:else>{fieldError(state, "email")}</p>
-              </div>
-            </fieldset>
+            <FieldSet>
+              <FieldLegend>Contact</FieldLegend>
+              <Field label="Email" description="For your receipt and tracking. No account needed." error={fieldError(state, "email")}>
+                <Input type="email" name="email" value={form.email} placeholder="you@example.com"
+                       attrs={{ autocomplete: "email", autocapitalize: "none", spellcheck: "false" }} />
+              </Field>
+            </FieldSet>
 
-            <fieldset>
-              <legend>Shipping address</legend>
-              <div class="field">
-                <label for="name">Full name</label>
-                <input id="name" name="name" autocomplete="name" value={form.name} class={[fieldError(state, "name") && "is-error"]}>
-                <p e:if={fieldError(state, "name")} class="error">{fieldError(state, "name")}</p>
-              </div>
-              <div class="field">
-                <label for="address1">Street address</label>
-                <input id="address1" name="address1" autocomplete="address-line1" value={form.address1} class={[fieldError(state, "address1") && "is-error"]}>
-                <p e:if={fieldError(state, "address1")} class="error">{fieldError(state, "address1")}</p>
-              </div>
-              <div class="field">
-                <label for="address2">Apartment, suite <span class="text-sm">(optional)</span></label>
-                <input id="address2" name="address2" autocomplete="address-line2" value={form.address2}>
-              </div>
-              <div class="field is-third">
-                <label for="city">City</label>
-                <input id="city" name="city" autocomplete="address-level2" value={form.city} class={[fieldError(state, "city") && "is-error"]}>
-                <p e:if={fieldError(state, "city")} class="error">{fieldError(state, "city")}</p>
-              </div>
-              <div class="field is-third">
-                <label for="region">State</label>
-                <input id="region" name="region" autocomplete="address-level1" maxlength="2" placeholder="OR" value={form.region}>
-              </div>
-              <div class="field is-third">
-                <label for="postalCode">ZIP code</label>
-                <input id="postalCode" name="postalCode" autocomplete="postal-code" inputmode="numeric" value={form.postalCode} class={[fieldError(state, "postalCode") && "is-error"]}>
-                <p e:if={fieldError(state, "postalCode")} class="error">{fieldError(state, "postalCode")}</p>
-              </div>
-            </fieldset>
+            <FieldSet>
+              <FieldLegend>Shipping address</FieldLegend>
+              <Field label="Full name" error={fieldError(state, "name")}>
+                <Input name="name" value={form.name} attrs={{ autocomplete: "name" }} />
+              </Field>
+              <Field label="Street address" error={fieldError(state, "address1")}>
+                <Input name="address1" value={form.address1} attrs={{ autocomplete: "address-line1" }} />
+              </Field>
+              <Field>
+                <FieldLabel>Apartment, suite <span class="text-sm">(optional)</span></FieldLabel>
+                <Input name="address2" value={form.address2} attrs={{ autocomplete: "address-line2" }} />
+              </Field>
+              <Field label="City" class="is-third" error={fieldError(state, "city")}>
+                <Input name="city" value={form.city} attrs={{ autocomplete: "address-level2" }} />
+              </Field>
+              <Field label="State" class="is-third">
+                <Input name="region" value={form.region} placeholder="OR" attrs={{ autocomplete: "address-level1", maxlength: 2 }} />
+              </Field>
+              <Field label="ZIP code" class="is-third" error={fieldError(state, "postalCode")}>
+                <Input name="postalCode" value={form.postalCode} attrs={{ autocomplete: "postal-code", inputmode: "numeric" }} />
+              </Field>
+            </FieldSet>
 
             <div class="stack is-sm">
-              <button type="submit" class="is-primary is-lg is-block" disabled={state.busy || !state.loaded}>
-                {state.busy ? "Opening secure checkout…" : `Pay ${money(state.priced.totalCents)}`}
-              </button>
+              <Button type="submit" variant="primary" size="lg" block loading={state.busy} disabled={!state.loaded}>
+                Pay {money(state.priced.totalCents)}
+              </Button>
               <p e:if={testMode} class="checkout-pay-note">Test mode: the next page confirms the order without a card.</p>
               <p e:else class="checkout-pay-note">You will enter your card on Stripe's secure checkout page. We never see your card number.</p>
             </div>
