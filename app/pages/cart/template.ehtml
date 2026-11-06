@@ -6,6 +6,9 @@ import { PricedCart, PricedLine, priceCart } from "#app/shared/services/cart";
 import { photoUrl } from "#app/shared/services/catalog";
 import { money, price } from "#app/shared/money";
 import config from "#config";
+import { Button } from "@elements/ui/button";
+import { Empty, EmptyContent } from "@elements/ui/empty";
+import { Icon } from "@elements/ui/icon";
 
 interface CartView {
   loaded: boolean;
@@ -61,13 +64,14 @@ function toFreeShipping(priced: PricedCart): number {
 
         <div e:if={!view.loaded} class="cart-loading"></div>
 
-        <div e:elseif={view.priced.lines.length === 0} class="cart-empty stack is-lg">
-          <p class="lede">Your cart is empty.</p>
-          <div class="cluster" style="justify-content: center">
-            <a href="/collections/single-origin" class="button is-primary">Shop single origin</a>
-            <a href="/collections/blends" class="button">Shop blends</a>
-          </div>
-        </div>
+        <Empty e:elseif={view.priced.lines.length === 0} title="Your cart is empty." class="cart-empty">
+          <EmptyContent>
+            <div class="empty-actions">
+              <Button href="/collections/single-origin" variant="primary">Shop single origin</Button>
+              <Button href="/collections/blends">Shop blends</Button>
+            </div>
+          </EmptyContent>
+        </Empty>
 
         <div e:else class="cart-layout">
           <ul class="cart-lines stack is-xs">
@@ -80,11 +84,11 @@ function toFreeShipping(priced: PricedCart): number {
                 <span class="line-item-meta">{line.label} · {price(line.unitCents)} each</span>
                 <div class="cluster is-sm">
                   <div class="cart-qty row">
-                    <button type="button" class="is-sm is-ghost" aria-label="One fewer" onclick={() => onQuantity(cart, view, line, line.quantity - 1)}>−</button>
+                    <Button size="sm" icon round label="One fewer" onclick={() => onQuantity(cart, view, line, line.quantity - 1)}><Icon name="minus" /></Button>
                     <span>{line.quantity}</span>
-                    <button type="button" class="is-sm is-ghost" aria-label="One more" disabled={line.quantity >= line.stock} onclick={() => onQuantity(cart, view, line, line.quantity + 1)}>+</button>
+                    <Button size="sm" icon round label="One more" disabled={line.quantity >= line.stock} onclick={() => onQuantity(cart, view, line, line.quantity + 1)}><Icon name="plus" /></Button>
                   </div>
-                  <button type="button" class="is-sm is-ghost" onclick={() => onQuantity(cart, view, line, 0)}>Remove</button>
+                  <Button size="sm" variant="ghost" onclick={() => onQuantity(cart, view, line, 0)}>Remove</Button>
                 </div>
                 <span e:if={lineWarning(line)} class="cart-warning">{lineWarning(line)}</span>
               </div>
@@ -101,8 +105,7 @@ function toFreeShipping(priced: PricedCart): number {
               <div class="summary-row row is-total"><span>Total</span><span>{money(view.priced.totalCents)}</span></div>
             </div>
             <p e:if={toFreeShipping(view.priced) > 0} class="summary-hint">Add {money(toFreeShipping(view.priced))} more for free shipping.</p>
-            <a e:if={canCheckout(view.priced)} href="/checkout" class="button is-primary is-lg is-block">Check out</a>
-            <button e:else type="button" class="is-primary is-lg is-block" disabled>Check out</button>
+            <Button href="/checkout" variant="primary" size="lg" block disabled={!canCheckout(view.priced)}>Check out</Button>
           </aside>
         </div>
       </div>

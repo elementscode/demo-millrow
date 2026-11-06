@@ -34,7 +34,6 @@
 
 .cart-empty {
   padding-block: var(--space-16);
-  text-align: center;
 }
 
 .cart-loading {
