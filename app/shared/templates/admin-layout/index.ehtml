@@ -1,5 +1,10 @@
 import "./style.css";
 import { redirect } from "@elements/app";
+import {
+  SidebarProvider, Sidebar, SidebarHeader, SidebarContent, SidebarFooter, SidebarGroup,
+  SidebarGroupContent, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarInset, SidebarTrigger,
+} from "@elements/ui/sidebar";
+import { Toaster } from "@elements/ui/toast";
 import { signout } from "#app/shared/services/auth";
 
 function onSignout() {
@@ -7,34 +12,63 @@ function onSignout() {
   redirect("/signin");
 }
 
+<Brand>
+  <a href="/admin" class="admin-brand row">
+    <svg viewBox="0 0 32 32" width="24" height="24" aria-hidden="true" focusable="false">
+      <circle cx="16" cy="16" r="15" fill="currentColor"/>
+      <path d="M16 5 C10 10 10 22 16 27 C22 22 22 10 16 5 Z" fill="none" stroke="#fff" stroke-width="2"/>
+      <path d="M16 6 C13 12 19 20 16 26" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+    </svg>
+    Millrow <small>admin</small>
+  </a>
+</Brand>
+
 <AdminLayout (section: string)>
-  <div class="app has-sidebar admin">
-    <aside class="admin-side">
-      <a href="/admin" class="admin-brand row">
-        <svg viewBox="0 0 32 32" width="24" height="24" aria-hidden="true" focusable="false">
-          <circle cx="16" cy="16" r="15" fill="currentColor"/>
-          <path d="M16 5 C10 10 10 22 16 27 C22 22 22 10 16 5 Z" fill="none" stroke="#fff" stroke-width="2"/>
-          <path d="M16 6 C13 12 19 20 16 26" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
-        </svg>
-        Millrow <small>admin</small>
-      </a>
+  <SidebarProvider class="admin" shortcut="" cookie="">
+    <Sidebar label="Admin">
+      <SidebarHeader>
+        <Brand />
+      </SidebarHeader>
 
-      <nav class="admin-nav stack" aria-label="Admin">
-        <a href="/admin" class={[section === "dashboard" && "is-active"]}>Dashboard</a>
-        <a href="/admin/orders" class={[section === "orders" && "is-active"]}>Orders</a>
-        <a href="/admin/products" class={[section === "products" && "is-active"]}>Products</a>
-      </nav>
+      <SidebarContent>
+        <SidebarGroup>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              <SidebarMenuItem>
+                <SidebarMenuButton href="/admin" isActive={section === "dashboard"}><span>Dashboard</span></SidebarMenuButton>
+              </SidebarMenuItem>
+              <SidebarMenuItem>
+                <SidebarMenuButton href="/admin/orders" isActive={section === "orders"}><span>Orders</span></SidebarMenuButton>
+              </SidebarMenuItem>
+              <SidebarMenuItem>
+                <SidebarMenuButton href="/admin/products" isActive={section === "products"}><span>Products</span></SidebarMenuButton>
+              </SidebarMenuItem>
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+      </SidebarContent>
 
-      <div class="admin-foot stack">
-        <a href="/" target="_blank" rel="noopener">View the shop ↗</a>
-        <a href="#" onclick={() => onSignout()}>Sign out</a>
+      <SidebarFooter>
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton href="/" attrs={{ target: "_blank", rel: "noopener" }}><span>View the shop ↗</span></SidebarMenuButton>
+          </SidebarMenuItem>
+          <SidebarMenuItem>
+            <SidebarMenuButton onclick={() => onSignout()}><span>Sign out</span></SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
+      </SidebarFooter>
+    </Sidebar>
+
+    <SidebarInset class="admin-main">
+      <div class="admin-bar">
+        <SidebarTrigger label="Menu" />
+        <Brand />
       </div>
-    </aside>
-
-    <main class="app-main admin-main">
       <div class="admin-content stack is-xl">
         <slot/>
       </div>
-    </main>
-  </div>
+    </SidebarInset>
+    <Toaster richColors />
+  </SidebarProvider>
 </AdminLayout>
