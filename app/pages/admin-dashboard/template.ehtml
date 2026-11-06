@@ -132,11 +132,13 @@ function ago(d: Date): string {
           </CardContent>
         </Card>
         <Card class="stat-tile is-action">
-          <a class="stat-link" href="/admin/orders?status=paid"><CardContent>
-            <span class="stat-label">Ready to ship</span>
-            <span class="stat-value">{stats.value.toShip}</span>
-            <span class="stat-sub">Paid, not yet shipped →</span>
-          </CardContent></a>
+          <CardContent>
+            <a class="stat-link" href="/admin/orders?status=paid">
+              <span class="stat-label">Ready to ship</span>
+              <span class="stat-value">{stats.value.toShip}</span>
+              <span class="stat-sub">Paid, not yet shipped →</span>
+            </a>
+          </CardContent>
         </Card>
       </div>
 
