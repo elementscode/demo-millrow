@@ -1,5 +1,3 @@
-@import "#app/shared/styles/page.css";
-
 .site {
   --site-gutter: clamp(var(--space-4), 4vw, var(--space-10));
   background: var(--bg);

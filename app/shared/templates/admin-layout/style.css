@@ -1,5 +1,3 @@
-@import "#app/shared/styles/page.css";
-
 .admin {
   --sidebar-width: 15rem;
   --sidebar-accent: var(--accent-soft);
