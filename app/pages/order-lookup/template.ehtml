@@ -3,6 +3,10 @@ import favicon from "#app/shared/assets/favicons/favicon.svg";
 import { NotFoundError, redirect, sql } from "@elements/app";
 import { Layout } from "#app/shared/templates/layout";
 import { Cart, loadCart } from "#app/shared/cart";
+import { Alert } from "@elements/ui/alert";
+import { Button } from "@elements/ui/button";
+import { Field } from "@elements/ui/field";
+import { Input } from "@elements/ui/input";
 
 interface LookupForm {
   email: string;
@@ -58,19 +62,17 @@ function onSubmit(form: LookupForm) {
         </div>
 
         <form class="stack" onsubmit={() => onSubmit(form)}>
-          <p e:if={form.error} class="callout is-danger" role="alert">{form.error}</p>
+          <Alert e:if={form.error} variant="danger" description={form.error} />
 
-          <div class="field">
-            <label for="email">Email</label>
-            <input id="email" name="email" type="email" autocomplete="email" autocapitalize="none" spellcheck={false} value={form.email} required>
-          </div>
+          <Field label="Email">
+            <Input type="email" name="email" value={form.email} required attrs={{ autocomplete: "email", autocapitalize: "none", spellcheck: "false" }} />
+          </Field>
 
-          <div class="field">
-            <label for="number">Order number</label>
-            <input id="number" name="number" inputmode="numeric" placeholder="1001" value={form.number} required>
-          </div>
+          <Field label="Order number">
+            <Input name="number" value={form.number} placeholder="1001" required attrs={{ inputmode: "numeric" }} />
+          </Field>
 
-          <button type="submit" class="is-primary is-lg is-block">Find my order</button>
+          <Button type="submit" variant="primary" size="lg" block>Find my order</Button>
         </form>
       </div>
     </Layout>
