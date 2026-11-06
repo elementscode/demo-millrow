@@ -5,6 +5,13 @@ import { AdminLayout } from "#app/shared/templates/admin-layout";
 import { Variant, photoUrl } from "#app/shared/services/catalog";
 import { isUserAdminOrThrow } from "#app/shared/services/admin";
 import { price } from "#app/shared/money";
+import { Alert } from "@elements/ui/alert";
+import { Badge } from "@elements/ui/badge";
+import { Button } from "@elements/ui/button";
+import { Card } from "@elements/ui/card";
+import { Input } from "@elements/ui/input";
+import { NativeSelect } from "@elements/ui/native-select";
+import { Table, TableHead, TableCell } from "@elements/ui/table";
 
 export interface AdminProduct {
   id: string;
@@ -103,53 +110,55 @@ function priceRange(variants: LiveView<Variant>, productId: string): string {
       <div class="admin-title row">
         <h1>Products</h1>
         <form class="new-product row" onsubmit={() => onCreate(form)}>
-          <input placeholder="New product name" value={form.name} aria-label="New product name">
-          <select value={form.collectionId} aria-label="Collection">
-            <option e:for={c of collections} value={c.id}>{c.name}</option>
-          </select>
-          <button type="submit" class="is-primary">Add product</button>
+          <Input placeholder="New product name" value={form.name} attrs={{ "aria-label": "New product name" }} />
+          <NativeSelect value={form.collectionId} options={collections.map((c) => ({ value: c.id, label: c.name }))} attrs={{ "aria-label": "Collection" }} />
+          <Button type="submit" variant="primary">Add product</Button>
         </form>
       </div>
 
-      <p e:if={form.error} class="callout is-danger" role="alert">{form.error}</p>
+      <Alert e:if={form.error} variant="danger" description={form.error} />
 
-      <div class="card">
-        <table class="admin-table">
-          <thead>
-            <tr>
-              <th>Product</th>
-              <th>Collection</th>
-              <th>Price</th>
-              <th class="num">Variants</th>
-              <th class="num">In stock</th>
-              <th>Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr e:for={p of products}>
-              <td>
-                <a class="product-cell row" href={`/admin/products/${p.id}`}>
-                  <img e:if={p.photoId} class="product-thumb" src={photoUrl({ id: p.photoId!, hash: p.photoHash! })} alt="" width="44" height="44">
-                  <span e:else class="product-thumb"></span>
-                  <strong>{p.name}</strong>
-                </a>
-              </td>
-              <td class="muted">{p.collectionName}</td>
-              <td class="muted">{priceRange(variants, p.id)}</td>
-              <td class="num">{forProduct(variants, p.id).length}</td>
-              <td class="num">
-                <span class={[totalStock(variants, p.id) === 0 ? "stock-out" : totalStock(variants, p.id) <= 10 && "stock-low"]}>{totalStock(variants, p.id)}</span>
-                <span e:if={soldOut(variants, p.id) > 0} class="muted"> · {soldOut(variants, p.id)} sold out</span>
-              </td>
-              <td>
-                <span e:if={p.published} class="pill is-success">Published</span>
-                <span e:else class="pill">Draft</span>
-                <span e:if={p.featured} class="pill is-accent">Featured</span>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+      <Card>
+        <Table label="Products">
+          <table>
+            <thead>
+              <tr>
+                <TableHead>Product</TableHead>
+                <TableHead>Collection</TableHead>
+                <TableHead>Price</TableHead>
+                <TableHead align="end">Variants</TableHead>
+                <TableHead align="end">In stock</TableHead>
+                <TableHead>Status</TableHead>
+              </tr>
+            </thead>
+            <tbody>
+              <tr e:for={p of products}>
+                <TableCell>
+                  <a class="product-cell row" href={`/admin/products/${p.id}`}>
+                    <img e:if={p.photoId} class="product-thumb" src={photoUrl({ id: p.photoId!, hash: p.photoHash! })} alt="" width="44" height="44">
+                    <span e:else class="product-thumb"></span>
+                    <strong>{p.name}</strong>
+                  </a>
+                </TableCell>
+                <TableCell class="muted">{p.collectionName}</TableCell>
+                <TableCell class="muted">{priceRange(variants, p.id)}</TableCell>
+                <TableCell align="end">{forProduct(variants, p.id).length}</TableCell>
+                <TableCell align="end">
+                  <span class={[totalStock(variants, p.id) === 0 ? "stock-out" : totalStock(variants, p.id) <= 10 && "stock-low"]}>{totalStock(variants, p.id)}</span>
+                  <span e:if={soldOut(variants, p.id) > 0} class="muted"> · {soldOut(variants, p.id)} sold out</span>
+                </TableCell>
+                <TableCell>
+                  <div class="cluster is-xs">
+                    <Badge e:if={p.published} variant="success">Published</Badge>
+                    <Badge e:else variant="secondary">Draft</Badge>
+                    <Badge e:if={p.featured} variant="accent">Featured</Badge>
+                  </div>
+                </TableCell>
+              </tr>
+            </tbody>
+          </table>
+        </Table>
+      </Card>
     </AdminLayout>
   </body>
 </html>
