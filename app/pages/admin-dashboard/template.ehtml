@@ -37,13 +37,13 @@ function axisMax(days: DayRevenue[]): number {
   return 10 * step;
 }
 
-type ChartRow = {
+interface ChartRow {
   date: string;
   day: string;
   long: string;
   revenue: number;
   orders: number;
-};
+}
 
 function chartRows(days: DayRevenue[]): ChartRow[] {
   return days.map((d) => ({
