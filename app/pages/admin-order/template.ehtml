@@ -2,7 +2,18 @@ import "./style.css";
 import favicon from "#app/shared/assets/favicons/favicon.svg";
 import { FieldErrors, ValidationError } from "@elements/app";
 import { AdminLayout } from "#app/shared/templates/admin-layout";
-import { OrderDetail, carrierUrl, statusIntent, statusLabel } from "#app/shared/services/orders";
+import { OrderDetail, carrierUrl, statusLabel, statusVariant } from "#app/shared/services/orders";
+import { Alert } from "@elements/ui/alert";
+import { AlertDialog, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from "@elements/ui/alert-dialog";
+import { Badge } from "@elements/ui/badge";
+import { Button } from "@elements/ui/button";
+import { Card, CardContent } from "@elements/ui/card";
+import { Checkbox } from "@elements/ui/checkbox";
+import { Field } from "@elements/ui/field";
+import { Input } from "@elements/ui/input";
+import { NativeSelect } from "@elements/ui/native-select";
+import { Table, TableCell } from "@elements/ui/table";
+import { toast } from "@elements/ui/toast";
 import { money } from "#app/shared/money";
 import { CARRIERS, ShipForm, markShipped, refundOrder } from "./services";
 
@@ -11,10 +22,8 @@ interface PageState {
   ship: ShipForm;
   errors: FieldErrors<ShipForm>;
   error: string;
-  confirmRefund: boolean;
   restock: boolean;
   busy: boolean;
-  notice: string;
 }
 
 function onShip(state: PageState) {
@@ -24,7 +33,7 @@ function onShip(state: PageState) {
 
   try {
     state.detail = markShipped(state.detail.order.id, state.ship);
-    state.notice = `Marked shipped. ${state.detail.order.name} is getting an email with the tracking number.`;
+    toast.success(`Marked shipped. ${state.detail.order.name} is getting an email with the tracking number.`);
   } catch (err: any) {
     if (err instanceof ValidationError && err.errors && Object.keys(err.errors).length > 0) {
       state.errors = err.errors;
@@ -42,8 +51,7 @@ async function onRefund(state: PageState) {
 
   try {
     state.detail = await refundOrder(state.detail.order.id, state.restock);
-    state.confirmRefund = false;
-    state.notice = state.restock ? "Refunded, and the items are back in stock." : "Refunded.";
+    toast.success(state.restock ? "Refunded, and the items are back in stock." : "Refunded.");
   } catch (err: any) {
     state.error = err.message;
   }
@@ -62,10 +70,8 @@ function when(d: Date | null): string {
     ship: { carrier: "USPS", trackingNumber: "" },
     errors: {},
     error: "",
-    confirmRefund: false,
     restock: true,
     busy: false,
-    notice: "",
   },
 )>
   <head>
@@ -82,69 +88,61 @@ function when(d: Date | null): string {
           <h1>Order #{state.detail.order.number}</h1>
           <span class="muted text-sm">Placed {when(state.detail.order.createdAt)} · <a href={`/order/${state.detail.order.id}`} target="_blank">Customer view ↗</a></span>
         </div>
-        <span class={["pill", statusIntent(state.detail.order.status)]}><span class="pill-dot"></span>{statusLabel(state.detail.order.status)}</span>
+        <Badge variant={statusVariant(state.detail.order.status)} dot>{statusLabel(state.detail.order.status)}</Badge>
       </div>
 
-      <p e:if={state.notice} class="callout is-success" role="status">{state.notice}</p>
-      <p e:if={state.error} class="callout is-danger" role="alert">{state.error}</p>
+      <Alert e:if={state.error} variant="danger" description={state.error} />
 
       <div class="admin-order-grid">
         <div class="stack">
-          <section class="card">
-            <div class="card-head"><h2>Items</h2></div>
-            <table class="admin-table">
-              <tbody>
-                <tr e:for={item of state.detail.items}>
-                  <td>{item.productName}<br><span class="muted">{item.variantLabel}</span></td>
-                  <td class="num muted">{money(item.unitCents)} × {item.quantity}</td>
-                  <td class="num">{money(item.unitCents * item.quantity)}</td>
-                </tr>
-              </tbody>
-              <tbody class="order-totals">
-                <tr><td colspan="2">Subtotal</td><td class="num">{money(state.detail.order.subtotalCents)}</td></tr>
-                <tr><td colspan="2">Shipping</td><td class="num">{state.detail.order.shippingCents === 0 ? "Free" : money(state.detail.order.shippingCents)}</td></tr>
-                <tr class="is-total"><td colspan="2">Total</td><td class="num">{money(state.detail.order.totalCents)}</td></tr>
-              </tbody>
-            </table>
-          </section>
+          <Card title="Items" level={2}>
+            <Table label="Items">
+              <table>
+                <tbody>
+                  <tr e:for={item of state.detail.items}>
+                    <TableCell>{item.productName}<br><span class="muted">{item.variantLabel}</span></TableCell>
+                    <TableCell align="end" class="muted">{money(item.unitCents)} × {item.quantity}</TableCell>
+                    <TableCell align="end">{money(item.unitCents * item.quantity)}</TableCell>
+                  </tr>
+                </tbody>
+                <tfoot>
+                  <tr><TableCell colspan={2}>Subtotal</TableCell><TableCell align="end">{money(state.detail.order.subtotalCents)}</TableCell></tr>
+                  <tr><TableCell colspan={2}>Shipping</TableCell><TableCell align="end">{state.detail.order.shippingCents === 0 ? "Free" : money(state.detail.order.shippingCents)}</TableCell></tr>
+                  <tr class="is-total"><TableCell colspan={2}>Total</TableCell><TableCell align="end">{money(state.detail.order.totalCents)}</TableCell></tr>
+                </tfoot>
+              </table>
+            </Table>
+          </Card>
 
-          <section class="card">
-            <div class="card-head"><h2>Timeline</h2></div>
-            <div class="card-body">
+          <Card title="Timeline" level={2}>
+            <CardContent>
               <ul class="timeline stack">
                 <li><span class="when">{when(state.detail.order.createdAt)}</span><span>Order placed</span></li>
                 <li e:if={state.detail.order.paidAt}><span class="when">{when(state.detail.order.paidAt)}</span><span>Paid {money(state.detail.order.totalCents)}{state.detail.order.paymentIntentId ? " by card through Stripe" : ""}</span></li>
                 <li e:if={state.detail.order.shippedAt}><span class="when">{when(state.detail.order.shippedAt)}</span><span>Shipped with {state.detail.order.carrier}, <a href={carrierUrl(state.detail.order.carrier, state.detail.order.trackingNumber)} target="_blank" rel="noopener">{state.detail.order.trackingNumber}</a></span></li>
                 <li e:if={state.detail.order.refundedAt}><span class="when">{when(state.detail.order.refundedAt)}</span><span>Refunded</span></li>
               </ul>
-            </div>
-          </section>
+            </CardContent>
+          </Card>
         </div>
 
         <div class="stack">
-          <section e:if={state.detail.order.status === "paid"} class="card">
-            <div class="card-head"><h2>Ship this order</h2></div>
-            <div class="card-body">
+          <Card e:if={state.detail.order.status === "paid"} title="Ship this order" level={2}>
+            <CardContent>
               <form class="ship-form" onsubmit={() => onShip(state)}>
-                <div class="field">
-                  <label for="carrier">Carrier</label>
-                  <select id="carrier" value={state.ship.carrier}>
-                    <option e:for={c of CARRIERS} value={c}>{c}</option>
-                  </select>
-                </div>
-                <div class="field">
-                  <label for="tracking">Tracking number</label>
-                  <input id="tracking" value={state.ship.trackingNumber} class={[state.errors.trackingNumber && "is-error"]} autocomplete="off" spellcheck={false}>
-                  <p e:if={state.errors.trackingNumber} class="error">{state.errors.trackingNumber?.[0]}</p>
-                </div>
-                <button type="submit" class="is-primary" disabled={state.busy}>Mark shipped and email the customer</button>
+                <Field label="Carrier">
+                  <NativeSelect value={state.ship.carrier} options={CARRIERS.map((c) => ({ value: c, label: c }))} block />
+                </Field>
+                <Field label="Tracking number" error={state.errors.trackingNumber?.[0] ?? ""}>
+                  <Input value={state.ship.trackingNumber} attrs={{ autocomplete: "off", spellcheck: "false" }} />
+                </Field>
+                <Button type="submit" variant="primary" loading={state.busy}>Mark shipped and email the customer</Button>
               </form>
-            </div>
-          </section>
+            </CardContent>
+          </Card>
 
-          <section class="card">
-            <div class="card-head"><h2>Customer</h2></div>
-            <div class="card-body stack is-sm">
+          <Card title="Customer" level={2}>
+            <CardContent class="stack is-sm">
               <address>
                 <strong>{state.detail.order.name}</strong><br>
                 <a href={`mailto:${state.detail.order.email}`}>{state.detail.order.email}</a><br><br>
@@ -152,25 +150,26 @@ function when(d: Date | null): string {
                 <span e:if={state.detail.order.address2}>{state.detail.order.address2}<br></span>
                 {state.detail.order.city}, {state.detail.order.region} {state.detail.order.postalCode}
               </address>
-            </div>
-          </section>
+            </CardContent>
+          </Card>
 
-          <section e:if={state.detail.order.status === "paid" || state.detail.order.status === "shipped"} class="card">
-            <div class="card-head"><h2>Refund</h2></div>
-            <div class="card-body stack is-sm">
-              <div e:if={!state.confirmRefund} class="stack is-sm">
-                <p class="text-sm muted">Refund the full {money(state.detail.order.totalCents)}{state.detail.order.paymentIntentId ? " to the customer's card" : ""}.</p>
-                <p><button type="button" class="is-danger is-sm" onclick={() => state.confirmRefund = true}>Refund order</button></p>
-              </div>
-              <div e:else class="refund-confirm stack is-sm">
-                <label><input type="checkbox" checked={state.restock}> Put the items back in stock</label>
-                <div class="cluster is-sm">
-                  <button type="button" class="is-danger is-sm" disabled={state.busy} onclick={() => onRefund(state)}>Refund {money(state.detail.order.totalCents)}</button>
-                  <button type="button" class="is-ghost is-sm" onclick={() => state.confirmRefund = false}>Cancel</button>
-                </div>
-              </div>
-            </div>
-          </section>
+          <Card e:if={state.detail.order.status === "paid" || state.detail.order.status === "shipped"} title="Refund" level={2}>
+            <CardContent class="stack is-sm">
+              <p class="text-sm muted">Refund the full {money(state.detail.order.totalCents)}{state.detail.order.paymentIntentId ? " to the customer's card" : ""}.</p>
+              <AlertDialog title={`Refund order #${state.detail.order.number}?`}
+                           description={`This refunds the full ${money(state.detail.order.totalCents)}${state.detail.order.paymentIntentId ? " to the customer's card" : ""}.`}
+                           size="sm">
+                <Button slot="trigger" variant="danger" size="sm" class="refund-trigger" loading={state.busy}>Refund order</Button>
+                <Field orientation="horizontal" label="Put the items back in stock">
+                  <Checkbox checked={state.restock} />
+                </Field>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogAction variant="danger" onclick={() => onRefund(state)}>Refund {money(state.detail.order.totalCents)}</AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialog>
+            </CardContent>
+          </Card>
         </div>
       </div>
     </AdminLayout>

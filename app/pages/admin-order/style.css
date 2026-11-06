@@ -13,13 +13,12 @@
   align-items: start;
 }
 
-.order-totals td {
-  border-bottom: 0;
+.admin-order-grid .muted {
+  color: var(--ink-soft);
 }
 
-.order-totals .is-total td {
+tr.is-total {
   font-weight: var(--weight-semibold);
-  border-top: 1px solid var(--rule);
 }
 
 .timeline {
@@ -39,16 +38,12 @@
 
 .ship-form {
   display: grid;
-  grid-template-columns: 7rem 1fr;
+  grid-template-columns: 9rem 1fr;
   gap: var(--space-3);
   align-items: start;
 }
 
-.ship-form .field {
-  margin: 0;
-}
-
-.ship-form button {
+.ship-form .button {
   grid-column: 1 / -1;
 }
 
@@ -57,8 +52,8 @@
   font-size: var(--text-sm);
 }
 
-.refund-confirm {
-  font-size: var(--text-sm);
+.refund-trigger {
+  align-self: flex-start;
 }
 
 @media (max-width: 64rem) {
