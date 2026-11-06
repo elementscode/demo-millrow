@@ -25,7 +25,7 @@ const COLUMNS: DataTableColumn[] = [
   { key: "number", header: "Order", rowHeader: true, cell: (o) => ({ text: `#${o.number}`, href: `/admin/orders/${o.id}` }), sortDescFirst: true },
   { key: "createdAt", header: "Placed", type: "datetime", searchable: false, cell: (o) => ({ text: placed(o.createdAt as Date), muted: true }) },
   { key: "name", header: "Customer", cell: (o) => ({ text: String(o.name), description: String(o.email) }) },
-  { key: "email", header: "Email" },
+  { key: "email", header: "Email", hidden: true },
   { id: "shipTo", header: "Ship to", value: (o) => `${o.city}, ${o.region}`, cell: (o) => ({ text: `${o.city}, ${o.region}`, muted: true }) },
   { key: "status", header: "Status", type: "tag", searchable: false, options: ["paid", "shipped", "refunded", "cancelled", "pending"].map((v) => ({ value: v, tone: statusVariant(v as OrderRow["status"]) })) },
   { key: "itemCount", header: "Items", type: "number", searchable: false },
@@ -86,7 +86,8 @@ function isNew(o: OrderRow): string {
                    filterable={false}
                    exportable={false}
                    hideable={false}
-                   hidden={["email"]}
+                   viewMenu={false}
+                   savedViews={false}
                    groupable={false}
                    reorderable={false}
                    pinnable={false}
