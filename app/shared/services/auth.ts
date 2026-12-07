@@ -1,4 +1,4 @@
-import { sql, session, AuthError } from "@elements/app";
+import { session, AuthError, db } from "@elements/app";
 
 /** @rpc */
 export function signin(email: string, password: string) {
@@ -8,11 +8,11 @@ export function signin(email: string, password: string) {
     throw new AuthError("Enter your email and password.");
   }
 
-  let user = sql<{ id: string; name: string }>(`
+  let user = db.query<{ id: string; name: string }>`
     select id, name from users
      where email = ${address}
        and passwordHash = crypt(${password}, passwordHash)
-  `).first();
+  `.first();
 
   if (!user) {
     throw new AuthError("That email and password do not match.");

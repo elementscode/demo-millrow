@@ -1,4 +1,4 @@
-import { sql } from "@elements/app";
+import { db } from "@elements/app";
 import { CartLine } from "#app/shared/cart";
 import { shippingFor, variantLabel } from "#app/shared/money";
 
@@ -40,7 +40,7 @@ export function priceLines(lines: CartLine[]): PricedCart {
   }
 
   let ids = [...wanted.keys()];
-  let rows = ids.length === 0 ? [] : sql<Omit<PricedLine, "label" | "quantity">>(`
+  let rows = ids.length === 0 ? [] : db.query<Omit<PricedLine, "label" | "quantity">>`
     select v.id as variantId, p.id as productId, p.slug, p.name as productName,
            v.size, v.grind, v.priceCents as unitCents, v.stock,
            ph.id as photoId, ph.hash as photoHash
@@ -50,7 +50,7 @@ export function priceLines(lines: CartLine[]): PricedCart {
         select id, hash from productPhotos where productId = p.id order by position limit 1
       ) ph on true
      where v.id = any(${ids}::uuid[]) and p.published
-  `).all();
+  `.all();
 
   let byId = new Map(rows.map((r) => [r.variantId, r]));
   let priced: PricedLine[] = [];

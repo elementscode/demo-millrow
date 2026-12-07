@@ -1,4 +1,4 @@
-import { NotFoundError, ValidationError, sql, tx } from "@elements/app";
+import { NotFoundError, ValidationError, db } from "@elements/app";
 import { isUserAdminOrThrow } from "#app/shared/services/admin";
 import { OrderDetail, loadOrder } from "#app/shared/services/orders";
 import { stripe } from "#app/shared/stripe";
@@ -26,13 +26,13 @@ export function shipOrder(orderId: string, form: ShipForm): OrderDetail {
     throw new ValidationError({ trackingNumber: ["Enter the tracking number from the label"] });
   }
 
-  tx(() => {
-    let shipped = sql(`
+  db.tx(() => {
+    let shipped = db.query`
       update orders
          set status = 'shipped', carrier = ${form.carrier}, trackingNumber = ${tracking}, shippedAt = now()
        where id = ${orderId} and status = 'paid'
    returning id
-    `).first();
+    `.first();
 
     if (!shipped) {
       throw new ValidationError("Only a paid order can be marked shipped.");
@@ -59,9 +59,9 @@ export function markShipped(orderId: string, form: ShipForm): OrderDetail {
 export async function refundOrder(orderId: string, restock: boolean): Promise<OrderDetail> {
   isUserAdminOrThrow();
 
-  let order = sql<{ status: string; paymentIntentId: string | null }>(`
+  let order = db.query<{ status: string; paymentIntentId: string | null }>`
     select status, paymentIntentId from orders where id = ${orderId}
-  `).first();
+  `.first();
 
   if (!order) {
     throw new NotFoundError("no such order");
@@ -75,20 +75,20 @@ export async function refundOrder(orderId: string, restock: boolean): Promise<Or
     await stripe().refunds.create({ payment_intent: order.paymentIntentId });
   }
 
-  tx(() => {
-    let refunded = sql(`
+  db.tx(() => {
+    let refunded = db.query`
       update orders set status = 'refunded', refundedAt = now()
        where id = ${orderId} and status in ('paid', 'shipped')
    returning id
-    `).first();
+    `.first();
 
     if (refunded && restock) {
-      sql(`
+      db.query`
         update variants v
            set stock = v.stock + l.quantity
           from orderLines l
          where l.orderId = ${orderId} and l.variantId = v.id
-      `);
+      `;
     }
   });
 

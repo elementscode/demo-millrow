@@ -1,4 +1,4 @@
-import { Request, Response, sql } from "@elements/app";
+import { Request, Response, db } from "@elements/app";
 
 interface PhotoBytes {
   contentType: string;
@@ -11,9 +11,9 @@ const INLINE = new Set(["image/png", "image/jpeg", "image/webp", "image/gif", "i
 const YEAR = 31536000;
 
 export default function serveMedia(req: Request, res: Response) {
-  let photo = sql<PhotoBytes>(`
+  let photo = db.query<PhotoBytes>`
     select contentType, hash, data from productPhotos where id = ${req.params.id}
-  `).firstOrThrow();
+  `.firstOrThrow();
 
   // The hash in the url names these exact bytes; a stale one is a 404 rather
   // than new bytes cached under the old key.

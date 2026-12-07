@@ -1,6 +1,6 @@
 import "./style.css";
 import favicon from "#app/shared/assets/favicons/favicon.svg";
-import { LiveView, ValidationError, redirect, sql } from "@elements/app";
+import { LiveView, ValidationError, redirect, db } from "@elements/app";
 import { AdminLayout } from "#app/shared/templates/admin-layout";
 import { Variant, photoUrl } from "#app/shared/services/catalog";
 import { isUserAdminOrThrow } from "#app/shared/services/admin";
@@ -45,17 +45,17 @@ export function createProduct(name: string, collectionId: string): string {
 
   let base = slugify(clean) || "product";
   let slug = base;
-  for (let n = 2; !sql(`select 1 from products where slug = ${slug}`).empty(); n++) {
+  for (let n = 2; !db.query`select 1 from products where slug = ${slug}`.empty(); n++) {
     slug = `${base}-${n}`;
   }
 
   // New products start unpublished, so nothing half-made reaches the shop.
-  let product = sql<{ id: string }>(`
+  let product = db.query<{ id: string }>`
     insert into products (collectionId, slug, name, published, position)
          values (${collectionId}, ${slug}, ${clean}, false,
                  (select coalesce(max(position), 0) + 1 from products where collectionId = ${collectionId}))
       returning id
-  `).firstOrThrow();
+  `.firstOrThrow();
 
   return product.id;
 }

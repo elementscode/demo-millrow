@@ -1,4 +1,4 @@
-import { test, equal, assert, sql, AuthError, ValidationError } from "@elements/app";
+import { test, equal, assert, AuthError, ValidationError, db } from "@elements/app";
 import { markShipped, shipOrder } from "./services";
 import { loginAdmin, makeOrder, makeProduct } from "#app/shared/fixtures";
 
@@ -22,7 +22,7 @@ test("shipping an order", () => {
     let order = paidOrder();
     shipOrder(order.id, { carrier: "USPS", trackingNumber: "9400111899223355778800" });
 
-    let jobs = sql<{ n: number }>(`select count(*)::int as n from elements.jobs where fields::text like ${"%" + order.id + "%"}`).firstOrThrow();
+    let jobs = db.query<{ n: number }>`select count(*)::int as n from elements.jobs where fields::text like ${"%" + order.id + "%"}`.firstOrThrow();
     equal(jobs.n, 1);
   });
 

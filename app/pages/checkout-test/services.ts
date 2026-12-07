@@ -1,4 +1,4 @@
-import { ForbiddenError, sql } from "@elements/app";
+import { ForbiddenError, db } from "@elements/app";
 import { recordPayment } from "#app/shared/checkout";
 import { testCheckout } from "#app/shared/stripe";
 
@@ -14,11 +14,11 @@ export function payTestOrder(orderId: string) {
     throw new ForbiddenError("The test checkout is off.");
   }
 
-  let order = sql<{ totalCents: number }>(`
+  let order = db.query<{ totalCents: number }>`
     select totalCents
       from orders
      where id = ${orderId} and status = 'pending'
-  `).firstOrThrow("order not found");
+  `.firstOrThrow("order not found");
 
   recordPayment(`test_${orderId}`, orderId, order.totalCents, "usd", null);
 }

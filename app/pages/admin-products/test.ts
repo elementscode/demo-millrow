@@ -1,4 +1,4 @@
-import { test, equal, assert, sql, AuthError } from "@elements/app";
+import { test, equal, assert, AuthError, db } from "@elements/app";
 import { createProduct, slugify } from "./template";
 import { loginAdmin, makeProduct } from "#app/shared/fixtures";
 
@@ -12,7 +12,7 @@ test("creating a product", () => {
     let { collectionId } = makeProduct({ slug: "house-blend" });
     let id = createProduct("House Blend", collectionId);
 
-    let p = sql<{ slug: string; published: boolean }>(`select slug, published from products where id = ${id}`).firstOrThrow();
+    let p = db.query<{ slug: string; published: boolean }>`select slug, published from products where id = ${id}`.firstOrThrow();
     equal(p.slug, "house-blend-2");
     equal(p.published, false);
   });

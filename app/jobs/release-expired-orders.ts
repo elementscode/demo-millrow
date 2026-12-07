@@ -1,4 +1,4 @@
-import { Job, sql } from "@elements/app";
+import { Job, db } from "@elements/app";
 import { releaseOrder } from "#app/shared/services/orders";
 
 export interface ReleaseExpiredOrdersJobFields {}
@@ -9,9 +9,9 @@ export interface ReleaseExpiredOrdersJobFields {}
  */
 export class ReleaseExpiredOrdersJob extends Job<ReleaseExpiredOrdersJobFields> {
   run() {
-    let stale = sql<{ id: string }>(`
+    let stale = db.query<{ id: string }>`
       select id from orders where status = 'pending' and createdAt < now() - interval '35 minutes'
-    `).all();
+    `.all();
 
     for (let o of stale) {
       releaseOrder(o.id);

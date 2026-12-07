@@ -1,4 +1,4 @@
-import { Request, Response, redirect, sql } from "@elements/app";
+import { Request, Response, redirect, db } from "@elements/app";
 import { stripe, testCheckout } from "#app/shared/stripe";
 import { releaseOrder } from "#app/shared/services/orders";
 
@@ -7,9 +7,9 @@ import { releaseOrder } from "#app/shared/services/orders";
  * expired first, so it cannot be paid after the stock goes back on the shelf.
  */
 export default async function checkoutCancel(req: Request, res: Response) {
-  let order = sql<{ id: string; stripeSessionId: string | null }>(`
+  let order = db.query<{ id: string; stripeSessionId: string | null }>`
     select id, stripeSessionId from orders where id = ${String(req.query.order ?? "")}::uuid and status = 'pending'
-  `).first();
+  `.first();
 
   if (order?.stripeSessionId) {
     let session = await stripe().checkout.sessions.retrieve(order.stripeSessionId);

@@ -1,6 +1,6 @@
 import "./style.css";
 import favicon from "#app/shared/assets/favicons/favicon.svg";
-import { NotFoundError, redirect, sql } from "@elements/app";
+import { NotFoundError, redirect, db } from "@elements/app";
 import { Layout } from "#app/shared/templates/layout";
 import { Cart, loadCart } from "#app/shared/cart";
 import { Alert } from "@elements/ui/alert";
@@ -22,10 +22,10 @@ interface LookupForm {
 export function findOrder(email: string, number: string): string {
   let n = parseInt(number.replace(/[^0-9]/g, ""), 10);
 
-  let order = Number.isFinite(n) ? sql<{ id: string }>(`
+  let order = Number.isFinite(n) ? db.query<{ id: string }>`
     select id from orders
      where number = ${n} and lower(email) = ${email.trim().toLowerCase()} and status <> 'cancelled'
-  `).first() : undefined;
+  `.first() : undefined;
 
   if (!order) {
     throw new NotFoundError("We could not find an order with that email and number.");

@@ -1,4 +1,4 @@
-import { getAppUrl, sql, tx, ValidationError, FieldErrors } from "@elements/app";
+import { getAppUrl, ValidationError, FieldErrors, db } from "@elements/app";
 import { stripe, testCheckout } from "#app/shared/stripe";
 import { ensureWebhook } from "#app/shared/stripe-webhook";
 import { CartLine } from "#app/shared/cart";
@@ -62,24 +62,24 @@ export async function placeOrder(form: CheckoutForm): Promise<string> {
     throw new ValidationError("Your cart is empty.");
   }
 
-  let orderId = tx(() => {
-    let order = sql<{ id: string }>(`
+  let orderId = db.tx(() => {
+    let order = db.query<{ id: string }>`
       insert into orders (email, name, address1, address2, city, region, postalCode,
                           itemCount, subtotalCents, shippingCents, totalCents)
            values (${form.email.trim().toLowerCase()}, ${form.name.trim()}, ${form.address1.trim()}, ${form.address2.trim()},
                    ${form.city.trim()}, ${form.region.trim().toUpperCase()}, ${form.postalCode.trim()},
                    ${cart.itemCount}, ${cart.subtotalCents}, ${cart.shippingCents}, ${cart.totalCents})
         returning id
-    `).firstOrThrow();
+    `.firstOrThrow();
 
     for (let line of cart.lines) {
       // Hold the stock now; the conditional update is what stops two buyers
       // taking the last bag.
-      let held = sql(`
+      let held = db.query`
         update variants set stock = stock - ${line.quantity}
          where id = ${line.variantId} and stock >= ${line.quantity}
      returning id
-      `).first();
+      `.first();
 
       if (!held) {
         let left = line.stock;
@@ -88,10 +88,10 @@ export async function placeOrder(form: CheckoutForm): Promise<string> {
           : `${line.productName} (${line.label}) just sold out. Remove it to check out.`);
       }
 
-      sql(`
+      db.query`
         insert into orderLines (orderId, productId, variantId, productName, variantLabel, unitCents, quantity)
              values (${order.id}, ${line.productId}, ${line.variantId}, ${line.productName}, ${line.label}, ${line.unitCents}, ${line.quantity})
-      `);
+      `;
     }
 
     return order.id;
@@ -131,7 +131,7 @@ export async function placeOrder(form: CheckoutForm): Promise<string> {
       cancel_url: `${getAppUrl()}/checkout/cancel?order=${orderId}`,
     });
 
-    sql(`update orders set stripeSessionId = ${session.id} where id = ${orderId}`);
+    db.query`update orders set stripeSessionId = ${session.id} where id = ${orderId}`;
 
     return session.url!;
   } catch (err) {
@@ -168,19 +168,19 @@ export async function fulfillCheckout(sessionId: string): Promise<string | undef
  * the order paid and sends the receipt, both only on the first call.
  */
 export function recordPayment(sessionId: string, orderId: string, amountTotal: number, currency: string, paymentIntentId: string | null) {
-  tx(() => {
-    sql(`
+  db.tx(() => {
+    db.query`
       insert into payments (stripeSessionId, orderId, amountTotal, currency)
            values (${sessionId}, ${orderId}, ${amountTotal}, ${currency})
       on conflict (stripeSessionId) do nothing
-    `);
+    `;
 
-    let paid = sql(`
+    let paid = db.query`
       update orders
          set status = 'paid', paidAt = now(), paymentIntentId = ${paymentIntentId}
        where id = ${orderId} and status = 'pending'
    returning id
-    `).first();
+    `.first();
 
     // Only the first call gets here, so the receipt goes out once.
     if (paid) {

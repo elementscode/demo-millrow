@@ -1,4 +1,4 @@
-import { LiveTable, sql, tx } from "@elements/app";
+import { LiveTable, sql, db } from "@elements/app";
 import type { BadgeVariant } from "@elements/ui/badge";
 
 export type OrderStatus = "pending" | "paid" | "shipped" | "refunded" | "cancelled";
@@ -53,12 +53,12 @@ export interface OrderDetail {
  * the ordersNotify trigger turns each write into this table's broadcast.
  */
 export let orders: LiveTable<OrderRow> = new LiveTable<OrderRow>({
-  select: () => sql<OrderRow>(`
+  select: () => sql`
     select id, number, status, email, name, city, region, itemCount, totalCents,
            carrier, trackingNumber, createdAt
       from orders
      where status <> 'pending' and status <> 'cancelled'
-  `),
+  `,
 
   insert: () => {
     throw new Error("orders are placed through checkout");
@@ -131,19 +131,19 @@ export function statusVariant(status: OrderStatus): BadgeVariant {
 }
 
 export function loadOrder(id: string): OrderDetail | undefined {
-  let order = sql<Order>(`
+  let order = db.query<Order>`
     select id, number, status, email, name, address1, address2, city, region, postalCode, country,
            itemCount, subtotalCents, shippingCents, totalCents, carrier, trackingNumber,
            paymentIntentId, createdAt, paidAt, shippedAt, refundedAt
       from orders
      where id = ${id}
-  `).first();
+  `.first();
 
   if (!order) {
     return undefined;
   }
 
-  let items = sql<OrderItem>(`
+  let items = db.query<OrderItem>`
     select l.id, l.productName, l.variantLabel, l.unitCents, l.quantity, p.slug,
            ph.id as photoId, ph.hash as photoHash
       from orderLines l
@@ -153,7 +153,7 @@ export function loadOrder(id: string): OrderDetail | undefined {
       ) ph on true
      where l.orderId = ${id}
      order by l.createdAt, l.id
-  `).all();
+  `.all();
 
   return { order, items };
 }
@@ -163,21 +163,21 @@ export function loadOrder(id: string): OrderDetail | undefined {
  * the call that moves the order out of pending restores anything.
  */
 export function releaseOrder(orderId: string): boolean {
-  return tx(() => {
-    let cancelled = sql(`
+  return db.tx(() => {
+    let cancelled = db.query`
       update orders set status = 'cancelled' where id = ${orderId} and status = 'pending' returning id
-    `).first();
+    `.first();
 
     if (!cancelled) {
       return false;
     }
 
-    sql(`
+    db.query`
       update variants v
          set stock = v.stock + l.quantity
         from orderLines l
        where l.orderId = ${orderId} and l.variantId = v.id
-    `);
+    `;
 
     return true;
   });

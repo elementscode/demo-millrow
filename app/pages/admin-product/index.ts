@@ -1,4 +1,4 @@
-import { NotFoundError, Request, Response, sql } from "@elements/app";
+import { NotFoundError, Request, Response, db } from "@elements/app";
 import { adminPageOrRedirect } from "#app/shared/services/admin";
 import { Product, listPhotos, variants } from "#app/shared/services/catalog";
 import html from "./template";
@@ -11,10 +11,10 @@ export default function route(req: Request, res: Response) {
   }
 
   let id = String(req.params.id);
-  let product = UUID.test(id) ? sql<Product>(`
+  let product = UUID.test(id) ? db.query<Product>`
     select id, collectionId, slug, name, tagline, description, notes, origin, process, roast, published, featured
       from products where id = ${id}
-  `).first() : undefined;
+  `.first() : undefined;
 
   if (!product) {
     throw new NotFoundError("no such product");
@@ -22,7 +22,7 @@ export default function route(req: Request, res: Response) {
 
   return new html({
     product,
-    collections: sql<{ id: string; name: string }>(`select id, name from collections order by position`).all(),
+    collections: db.query<{ id: string; name: string }>`select id, name from collections order by position`.all(),
     photos: listPhotos(product.id),
     variants: variants.view({ productId: product.id }),
   });

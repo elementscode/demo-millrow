@@ -1,4 +1,4 @@
-import { test, equal, assert, sql } from "@elements/app";
+import { test, equal, assert, db } from "@elements/app";
 import { placeOrder, recordPayment } from "#app/shared/checkout";
 import { testCheckout } from "#app/shared/stripe";
 import { makeOrder, makeProduct, stockOf } from "#app/shared/fixtures";
@@ -15,14 +15,14 @@ const ADDRESS = {
 };
 
 function receiptsFor(orderId: string): number {
-  return sql<{ n: number }>(`
+  return db.query<{ n: number }>`
     select count(*)::int as n from elements.jobs
      where path like '%send-order-email%' and fields->>'orderId' = ${orderId}
-  `).firstOrThrow().n;
+  `.firstOrThrow().n;
 }
 
 function paymentsFor(orderId: string): number {
-  return sql<{ n: number }>(`select count(*)::int as n from payments where orderId = ${orderId}`).firstOrThrow().n;
+  return db.query<{ n: number }>`select count(*)::int as n from payments where orderId = ${orderId}`.firstOrThrow().n;
 }
 
 test("checkout-test", () => {
@@ -33,9 +33,9 @@ test("checkout-test", () => {
     recordPayment("cs_test_one", order.id, 2000, "usd", "pi_one");
     recordPayment("cs_test_one", order.id, 2000, "usd", "pi_one");
 
-    let row = sql<{ status: string; paymentIntentId: string }>(`
+    let row = db.query<{ status: string; paymentIntentId: string }>`
       select status, paymentIntentId from orders where id = ${order.id}
-    `).firstOrThrow();
+    `.firstOrThrow();
 
     equal(row, { status: "paid", paymentIntentId: "pi_one" });
     equal(paymentsFor(order.id), 1);
@@ -71,15 +71,15 @@ test("checkout-test", () => {
 
     payTestOrder(orderId);
 
-    let order = sql<{ status: string; email: string; totalCents: number }>(`
+    let order = db.query<{ status: string; email: string; totalCents: number }>`
       select status, email, totalCents from orders where id = ${orderId}
-    `).firstOrThrow();
+    `.firstOrThrow();
 
     equal(order, { status: "paid", email: "ada@example.com", totalCents: 3600 + 600 });
 
-    let payment = sql<{ stripeSessionId: string; amountTotal: number }>(`
+    let payment = db.query<{ stripeSessionId: string; amountTotal: number }>`
       select stripeSessionId, amountTotal from payments where orderId = ${orderId}
-    `).firstOrThrow();
+    `.firstOrThrow();
 
     equal(payment, { stripeSessionId: `test_${orderId}`, amountTotal: 4200 });
     equal(receiptsFor(orderId), 1);

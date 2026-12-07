@@ -1,4 +1,4 @@
-import { File, NotFoundError, ValidationError, sql, tx } from "@elements/app";
+import { File, NotFoundError, ValidationError, db } from "@elements/app";
 import { isUserAdminOrThrow } from "#app/shared/services/admin";
 import { Photo, Product, listPhotos } from "#app/shared/services/catalog";
 
@@ -35,11 +35,11 @@ export function saveProduct(id: string, form: ProductForm): Product {
     throw new ValidationError({ slug: ["Lowercase letters, numbers and dashes only"] });
   }
 
-  if (!sql(`select 1 from products where slug = ${slug} and id <> ${id}`).empty()) {
+  if (!db.query`select 1 from products where slug = ${slug} and id <> ${id}`.empty()) {
     throw new ValidationError({ slug: ["Another product already uses this url"] });
   }
 
-  return sql<Product>(`
+  return db.query<Product>`
     update products
        set name = ${form.name.trim()}, slug = ${slug}, collectionId = ${form.collectionId},
            tagline = ${form.tagline.trim()}, description = ${form.description.trim()}, notes = ${form.notes.trim()},
@@ -47,7 +47,7 @@ export function saveProduct(id: string, form: ProductForm): Product {
            published = ${form.published}, featured = ${form.featured}
      where id = ${id}
  returning id, collectionId, slug, name, tagline, description, notes, origin, process, roast, published, featured
-  `).firstOrThrow();
+  `.firstOrThrow();
 }
 
 /** @rpc */
@@ -64,13 +64,13 @@ export function uploadPhotos(productId: string, files: File[]): Photo[] {
     }
   }
 
-  tx(() => {
+  db.tx(() => {
     for (let f of files) {
-      sql(`
+      db.query`
         insert into productPhotos (productId, name, alt, contentType, data, position)
              values (${productId}, ${f.name}, '', ${f.contentType}, ${f.data},
                      (select coalesce(max(position), -1) + 1 from productPhotos where productId = ${productId}))
-      `);
+      `;
     }
   });
 
@@ -81,9 +81,9 @@ export function uploadPhotos(productId: string, files: File[]): Photo[] {
 export function deletePhoto(photoId: string): Photo[] {
   isUserAdminOrThrow();
 
-  let photo = sql<{ productId: string }>(`
+  let photo = db.query<{ productId: string }>`
     delete from productPhotos where id = ${photoId} returning productId
-  `).first();
+  `.first();
 
   if (!photo) {
     throw new NotFoundError("that photo is already gone");
@@ -97,9 +97,9 @@ export function deletePhoto(photoId: string): Photo[] {
 export function makePrimary(photoId: string): Photo[] {
   isUserAdminOrThrow();
 
-  let photo = sql<{ productId: string }>(`select productId from productPhotos where id = ${photoId}`).firstOrThrow();
+  let photo = db.query<{ productId: string }>`select productId from productPhotos where id = ${photoId}`.firstOrThrow();
 
-  sql(`
+  db.query`
     update productPhotos p
        set position = o.n
       from (
@@ -107,7 +107,7 @@ export function makePrimary(photoId: string): Photo[] {
           from productPhotos where productId = ${photo.productId}
       ) o
      where p.id = o.id
-  `);
+  `;
 
   return listPhotos(photo.productId);
 }

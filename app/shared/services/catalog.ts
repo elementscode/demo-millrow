@@ -1,4 +1,4 @@
-import { LiveTable, sql } from "@elements/app";
+import { LiveTable, sql, db } from "@elements/app";
 import { isUserAdminOrThrow } from "#app/shared/services/admin";
 
 export interface Collection {
@@ -91,21 +91,21 @@ export function cardPhotoUrl(p: ProductCard): string {
 }
 
 export function listCollections(): Collection[] {
-  return sql<Collection>(`
+  return db.query<Collection>`
     select id, slug, name, tagline, description
       from collections
      order by position
-  `).all();
+  `.all();
 }
 
 export function findCollection(slug: string): Collection | undefined {
-  return sql<Collection>(`
+  return db.query<Collection>`
     select id, slug, name, tagline, description from collections where slug = ${slug}
-  `).first();
+  `.first();
 }
 
 function cardSelect() {
-  return sql.raw(`
+  return sql`
   select p.id, p.slug, p.name, p.tagline, p.roast,
          c.slug as collectionSlug, c.name as collectionName,
          coalesce((select min(v.priceCents) from variants v where v.productId = p.id), 0)::int as fromCents,
@@ -116,47 +116,47 @@ function cardSelect() {
     left join lateral (
       select id, hash, alt from productPhotos where productId = p.id order by position limit 1
     ) ph on true
-  `);
+  `;
 }
 
 export function listProducts(collectionId?: string): ProductCard[] {
   if (collectionId) {
-    return sql<ProductCard>(`
+    return db.query<ProductCard>`
       ${cardSelect()}
       where p.published and p.collectionId = ${collectionId}
       order by p.position
-    `).all();
+    `.all();
   }
 
-  return sql<ProductCard>(`
+  return db.query<ProductCard>`
     ${cardSelect()}
     where p.published
     order by c.position, p.position
-  `).all();
+  `.all();
 }
 
 export function listFeatured(): ProductCard[] {
-  return sql<ProductCard>(`
+  return db.query<ProductCard>`
     ${cardSelect()}
     where p.published and p.featured
     order by c.position, p.position
     limit 4
-  `).all();
+  `.all();
 }
 
 export function findProduct(slug: string): Product | undefined {
-  return sql<Product>(`
+  return db.query<Product>`
     select id, collectionId, slug, name, tagline, description, notes, origin, process, roast, published, featured
       from products
      where slug = ${slug}
-  `).first();
+  `.first();
 }
 
 export function listPhotos(productId: string): Photo[] {
-  return sql<Photo>(`
+  return db.query<Photo>`
     select id, productId, alt, hash, position
       from productPhotos
      where productId = ${productId}
      order by position, createdAt
-  `).all();
+  `.all();
 }

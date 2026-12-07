@@ -1,4 +1,4 @@
-import { Channel, sql } from "@elements/app";
+import { Channel, db } from "@elements/app";
 import { isUserAdminOrThrow } from "#app/shared/services/admin";
 
 /**
@@ -36,12 +36,12 @@ export interface Dashboard {
 
 /** Refunded orders are not revenue; pending and cancelled never were. */
 export function loadDashboard(): Dashboard {
-  let periods = sql<{
+  let periods = db.query<{
     todayCents: number; todayOrders: number;
     weekCents: number; weekOrders: number;
     monthCents: number; monthOrders: number;
     toShip: number;
-  }>(`
+  }>`
     select coalesce(sum(totalCents) filter (where createdAt >= date_trunc('day', now())), 0)::int as todayCents,
            (count(*) filter (where createdAt >= date_trunc('day', now())))::int as todayOrders,
            coalesce(sum(totalCents) filter (where createdAt >= date_trunc('week', now())), 0)::int as weekCents,
@@ -51,9 +51,9 @@ export function loadDashboard(): Dashboard {
            (select count(*) from orders where status = 'paid')::int as toShip
       from orders
      where status in ('paid', 'shipped')
-  `).firstOrThrow();
+  `.firstOrThrow();
 
-  let days = sql<DayRevenue>(`
+  let days = db.query<DayRevenue>`
     select d.day,
            coalesce(sum(o.totalCents), 0)::int as revenueCents,
            count(o.id)::int as orders
@@ -62,9 +62,9 @@ export function loadDashboard(): Dashboard {
         on o.createdAt >= d.day and o.createdAt < d.day + interval '1 day' and o.status in ('paid', 'shipped')
      group by d.day
      order by d.day
-  `).all();
+  `.all();
 
-  let top = sql<TopProduct>(`
+  let top = db.query<TopProduct>`
     select l.productName as name, p.slug,
            sum(l.quantity)::int as units,
            sum(l.quantity * l.unitCents)::int as revenueCents
@@ -75,7 +75,7 @@ export function loadDashboard(): Dashboard {
      group by l.productName, p.slug
      order by revenueCents desc
      limit 5
-  `).all();
+  `.all();
 
   return {
     today: { revenueCents: periods.todayCents, orders: periods.todayOrders },
