@@ -1,12 +1,10 @@
 ![An online store with card checkout, built by Claude Code on Elements: the owner's sales dashboard with revenue for today, this week and this month, orders ready to ship, a 14-day revenue chart, top products and the latest orders.](https://elements.dev/demos/01a0f39d-0703-7846-ac3c-a5b583a5727c/poster?v=1cb43026fde4)
 
-# An online store with card checkout, built by Claude Code on Elements
+# Build your own online store
 
-> Millrow is a full-stack app built with Claude Code on Elements.
+This repo is an finished online store, built by Claude Code on Elements. One command runs your own copy. Use the app as it is, or ask Claude Code for the changes you want.
 
-Coffee by collection with size and grind variants, guest checkout by card, order and shipping emails with tracking, and live stock and sales for the owner.
-
-Use this demo as inspiration, or as the starting point for your own app. Your agent creates a new app with this one as the scaffold, and you prompt it to add whatever features you want. The [demo page](https://elements.dev/demos/01a0f39d-0703-7846-ac3c-a5b583a5727c) has the prompt that built this app.
+Coffee by collection with size and grind variants, guest checkout by card, order and shipping emails with tracking, and live stock and sales for the owner. The [demo page](https://elements.dev/demos/01a0f39d-0703-7846-ac3c-a5b583a5727c) has the prompt that built this app. The source is MIT licensed.
 
 ## Run it on your machine
 
