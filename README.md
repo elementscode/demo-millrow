@@ -4,11 +4,71 @@
 
 > Millrow is a full-stack app built with Claude Code on Elements.
 
-Millrow uses the `commerce` theme from @elements/ui.
-
 Coffee by collection with size and grind variants, guest checkout by card, order and shipping emails with tracking, and live stock and sales for the owner.
 
-[Run this app on your machine](https://elements.dev/demos/01a0f39d-0703-7846-ac3c-a5b583a5727c). Use this demo as inspiration, or as the starting point for your own app. Your agent creates a new app with this one as the scaffold, and you prompt it to add whatever features you want.
+Use this demo as inspiration, or as the starting point for your own app. Your agent creates a new app with this one as the scaffold, and you prompt it to add whatever features you want. The [demo page](https://elements.dev/demos/01a0f39d-0703-7846-ac3c-a5b583a5727c) has the prompt that built this app.
+
+## Run it on your machine
+
+Use a terminal or VS Code. Both end with your own copy of this app running.
+
+### Terminal
+
+Paste this into a terminal. It installs Elements, creates your copy of this app and starts it.
+
+macOS and Linux:
+
+```bash
+curl -fsSL "https://elements.dev/install?create=millrow&scaffold=demo-millrow" | sh
+```
+
+Windows, in PowerShell:
+
+```powershell
+irm "https://elements.dev/install.ps1?create=millrow&scaffold=demo-millrow" | iex
+```
+
+If Elements is already installed:
+
+```bash
+elements create millrow -scaffold=elementscode/demo-millrow
+cd millrow
+elements start
+```
+
+### VS Code
+
+**1. Install Elements.** In VS Code, choose Terminal › New Terminal from the menu, paste the command for your system and press Enter.
+
+macOS and Linux:
+
+```bash
+curl -fsSL https://elements.dev/install | sh
+```
+
+Windows:
+
+```powershell
+irm https://elements.dev/install.ps1 | iex
+```
+
+**2. Create your copy of this app.** Still in VS Code, open the command palette (Shift+Command+P on a Mac, Ctrl+Shift+P on Windows and Linux), type `new app`, select **Elements: New App** and press Enter. Paste this into the name box and press Enter:
+
+```text
+millrow -scaffold=elementscode/demo-millrow
+```
+
+Your copy of this app opens in VS Code with a terminal and Claude Code on the left.
+
+**3. Start your app.** Paste this into that VS Code terminal and press Enter:
+
+```bash
+elements start
+```
+
+Your app opens in VS Code's browser.
+
+The [getting started guide](https://elements.dev/start) shows each step with screenshots. Need help? Write to hello@elements.dev.
 
 ## Payments
 
